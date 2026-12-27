@@ -109,7 +109,7 @@
         /* Статична верхня шапка: суворі незмінні зони */
         .app-header-grid {
             display: grid;
-            grid-template-columns: 230px 1fr 290px;
+            grid-template-columns: 220px 1fr 330px;
             align-items: center;
             gap: 1rem;
         }
@@ -264,9 +264,14 @@
                     </span>
                     <span id="headerStatusLabel">Офлайн-база</span>
                 </div>
-                <button type="button" id="quickLangBtn" onclick="toggleLanguage()" class="btn-interactive h-9 px-2.5 rounded-xl bg-muted-theme hover:bg-blue-500/15 border border-theme flex items-center justify-center text-[11px] font-extrabold text-main cursor-pointer shrink-0" title="Змінити мову / Switch language">
-                    <span id="quickLangLabel">🇺🇦 UA</span>
-                </button>
+                <div id="headerLangSwitch" class="flex items-center p-0.5 rounded-xl bg-muted-theme border border-theme shadow-inner shrink-0" role="group" aria-label="Language">
+                    <button type="button" id="hdrLangUk" onclick="setLanguage('uk')" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-extrabold transition-all cursor-pointer" title="Українська (UA)">
+                        <svg class="w-4 h-3 rounded-[2px] shrink-0 shadow-xs ring-1 ring-black/10" viewBox="0 0 24 16" aria-hidden="true"><rect width="24" height="8" fill="#005BBB"/><rect y="8" width="24" height="8" fill="#FFD500"/></svg><span>UA</span>
+                    </button>
+                    <button type="button" id="hdrLangEn" onclick="setLanguage('en')" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-extrabold transition-all cursor-pointer" title="English (EN)">
+                        <svg class="w-4 h-3 rounded-[2px] shrink-0 shadow-xs ring-1 ring-black/10" viewBox="0 0 24 16" aria-hidden="true"><rect width="24" height="16" fill="#012169"/><path d="M0 0l24 16M24 0L0 16" stroke="#fff" stroke-width="3"/><path d="M0 0l24 16M24 0L0 16" stroke="#C8102E" stroke-width="1.5"/><path d="M12 0v16M0 8h24" stroke="#fff" stroke-width="5"/><path d="M12 0v16M0 8h24" stroke="#C8102E" stroke-width="3"/></svg><span>EN</span>
+                    </button>
+                </div>
                 <button type="button" id="quickThemeBtn" onclick="cycleTheme()" class="btn-interactive w-9 h-9 rounded-xl bg-muted-theme hover:bg-blue-500/15 border border-theme flex items-center justify-center text-sm cursor-pointer" data-i18n-title="quickThemeTitle" title="Змінити тему (Світла / Темна / Системна)">
                     <span id="quickThemeIcon">☀️</span>
                 </button>
@@ -566,10 +571,10 @@
                     <label class="text-xs font-bold text-sub flex items-center gap-2">
                         <span data-i18n="setKeepBackups">Зберігати бекапи:</span>
                         <select id="settingBackupKeepDays" onchange="updateSetting('backupKeepDays', Number(this.value))" class="glass-input px-2.5 py-1.5 rounded-lg text-xs font-bold outline-none">
-                            <option value="7">7 днів</option>
-                            <option value="14" selected>14 днів</option>
-                            <option value="30">30 днів</option>
-                            <option value="60">60 днів</option>
+                            <option value="7" data-i18n="days7">7 днів</option>
+                            <option value="14" selected data-i18n="days14">14 днів</option>
+                            <option value="30" data-i18n="days30">30 днів</option>
+                            <option value="60" data-i18n="days60">60 днів</option>
                         </select>
                     </label>
                     <button type="button" onclick="triggerManualBackupNow()" class="btn-interactive px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-sm cursor-pointer">
@@ -598,12 +603,20 @@
                 <div class="glass p-5 rounded-2xl space-y-3">
                     <h2 data-i18n="setLangTitle" class="text-sm font-extrabold text-main">🌐 Мова інтерфейсу / Language</h2>
                     <p data-i18n="setLangSubtitle" class="text-xs text-dim">Оберіть мову програми. Зберігається локально разом з іншими налаштуваннями.</p>
-                    <div class="grid grid-cols-2 gap-2.5 pt-1">
-                        <button type="button" id="langBtnUk" onclick="setLanguage('uk')" class="btn-interactive p-3 rounded-xl border text-center text-xs font-bold cursor-pointer">
-                            <div class="text-xl mb-1">🇺🇦</div>Українська (UA)
+                    <div class="grid grid-cols-2 gap-2.5 p-1.5 rounded-2xl bg-muted-theme border border-theme">
+                        <button type="button" id="langBtnUk" onclick="setLanguage('uk')" class="btn-interactive px-3 py-3 rounded-xl border flex items-center justify-center gap-2.5 text-xs font-extrabold transition-all cursor-pointer">
+                            <svg class="w-6 h-4 rounded-[3px] shrink-0 shadow-sm ring-1 ring-black/10" viewBox="0 0 24 16" aria-hidden="true"><rect width="24" height="8" fill="#005BBB"/><rect y="8" width="24" height="8" fill="#FFD500"/></svg>
+                            <span class="text-left leading-tight">
+                                <span class="block text-[11px] font-black tracking-wide">UA</span>
+                                <span class="block text-[11px] opacity-85 font-semibold">Українська</span>
+                            </span>
                         </button>
-                        <button type="button" id="langBtnEn" onclick="setLanguage('en')" class="btn-interactive p-3 rounded-xl border text-center text-xs font-bold cursor-pointer">
-                            <div class="text-xl mb-1">🇬🇧</div>English (EN)
+                        <button type="button" id="langBtnEn" onclick="setLanguage('en')" class="btn-interactive px-3 py-3 rounded-xl border flex items-center justify-center gap-2.5 text-xs font-extrabold transition-all cursor-pointer">
+                            <svg class="w-6 h-4 rounded-[3px] shrink-0 shadow-sm ring-1 ring-black/10" viewBox="0 0 24 16" aria-hidden="true"><rect width="24" height="16" fill="#012169"/><path d="M0 0l24 16M24 0L0 16" stroke="#fff" stroke-width="3"/><path d="M0 0l24 16M24 0L0 16" stroke="#C8102E" stroke-width="1.5"/><path d="M12 0v16M0 8h24" stroke="#fff" stroke-width="5"/><path d="M12 0v16M0 8h24" stroke="#C8102E" stroke-width="3"/></svg>
+                            <span class="text-left leading-tight">
+                                <span class="block text-[11px] font-black tracking-wide">EN</span>
+                                <span class="block text-[11px] opacity-85 font-semibold">English</span>
+                            </span>
                         </button>
                     </div>
                 </div>
@@ -646,20 +659,20 @@
 
                     <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
                         <button type="button" onclick="playBeep('shortage', true)" class="btn-interactive p-2.5 rounded-xl bg-blue-500/10 hover:bg-blue-500/20 border border-blue-500/25 text-left cursor-pointer">
-                            <div class="text-xs font-bold text-blue-600 dark:text-blue-400">🎵 +1 пік</div>
-                            <div class="text-[10px] text-dim">Тест</div>
+                            <div data-i18n="sndShortage" class="text-xs font-bold text-blue-600 dark:text-blue-400">🎵 +1 пік</div>
+                            <div data-i18n="sndTest" class="text-[10px] text-dim">Тест</div>
                         </button>
                         <button type="button" onclick="playBeep('complete', true)" class="btn-interactive p-2.5 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/25 text-left cursor-pointer">
-                            <div class="text-xs font-bold text-emerald-600 dark:text-emerald-400">🎶 Зійшлося</div>
-                            <div class="text-[10px] text-dim">Тест</div>
+                            <div data-i18n="sndComplete" class="text-xs font-bold text-emerald-600 dark:text-emerald-400">🎶 Зійшлося</div>
+                            <div data-i18n="sndTest" class="text-[10px] text-dim">Тест</div>
                         </button>
                         <button type="button" onclick="playBeep('overstock', true)" class="btn-interactive p-2.5 rounded-xl bg-purple-500/10 hover:bg-purple-500/20 border border-purple-500/25 text-left cursor-pointer">
-                            <div class="text-xs font-bold text-purple-600 dark:text-purple-400">⚠️ Пересорт</div>
-                            <div class="text-[10px] text-dim">Тест</div>
+                            <div data-i18n="sndOverstock" class="text-xs font-bold text-purple-600 dark:text-purple-400">⚠️ Пересорт</div>
+                            <div data-i18n="sndTest" class="text-[10px] text-dim">Тест</div>
                         </button>
                         <button type="button" onclick="playBeep('error', true)" class="btn-interactive p-2.5 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/25 text-left cursor-pointer">
-                            <div class="text-xs font-bold text-rose-600 dark:text-rose-400">🚨 Помилка</div>
-                            <div class="text-[10px] text-dim">Тест</div>
+                            <div data-i18n="sndError" class="text-xs font-bold text-rose-600 dark:text-rose-400">🚨 Помилка</div>
+                            <div data-i18n="sndTest" class="text-[10px] text-dim">Тест</div>
                         </button>
                     </div>
                 </div>
@@ -677,6 +690,48 @@
                 </div>
             </div>
             <div id="adminCrmTemplatesList" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+        </div>
+        <!-- Блок 4: Автооновлення з GitHub Releases та гарячі клавіші -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+            <div class="glass p-5 rounded-2xl space-y-3">
+                <div class="flex items-start justify-between gap-3">
+                    <div>
+                        <h2 data-i18n="updTitle" class="text-sm font-extrabold text-main">🔄 Оновлення програми</h2>
+                        <p data-i18n="updSubtitle" class="text-xs text-dim mt-0.5">Автоматична перевірка нових версій на GitHub Releases</p>
+                    </div>
+                    <span class="px-2.5 py-1 rounded-lg bg-blue-500/12 border border-blue-500/25 text-blue-600 dark:text-blue-300 font-mono text-xs font-extrabold" id="appVersionBadge">v1.0.0</span>
+                </div>
+                <div class="p-3 rounded-xl bg-muted-theme border border-theme text-xs text-sub" id="updaterStatusText">Натисніть «Перевірити оновлення», щоб дізнатися про нові версії.</div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <button type="button" id="checkUpdatesBtn" onclick="checkUpdatesManually()" class="btn-interactive px-3.5 py-2 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white text-xs font-bold shadow-sm cursor-pointer">
+                        <span data-i18n="updBtnCheck">Перевірити оновлення</span>
+                    </button>
+                    <button type="button" id="downloadUpdateBtn" onclick="downloadAvailableUpdate()" class="hidden btn-interactive px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-sm cursor-pointer">
+                        <span data-i18n="updBtnDownload">⬇️ Завантажити оновлення</span>
+                    </button>
+                    <button type="button" id="installUpdateBtn" onclick="installDownloadedUpdate()" class="hidden btn-interactive px-3.5 py-2 rounded-xl bg-purple-600 hover:bg-purple-500 text-white text-xs font-bold shadow-sm cursor-pointer">
+                        <span data-i18n="updBtnInstall">🚀 Встановити та перезапустити</span>
+                    </button>
+                </div>
+            </div>
+
+            <div class="glass p-5 rounded-2xl space-y-3">
+                <h2 data-i18n="hotkeyHintTitle" class="text-sm font-extrabold text-main">⌨️ Гарячі клавіші</h2>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
+                    <div class="p-3 rounded-xl bg-muted-theme border border-theme flex flex-col gap-1">
+                        <kbd class="self-start px-2 py-0.5 rounded-md bg-blue-500/15 border border-blue-500/30 font-mono font-extrabold text-blue-600 dark:text-blue-300">F2</kbd>
+                        <span data-i18n="hotkeyF2" class="text-sub font-semibold">Сліпе сканування</span>
+                    </div>
+                    <div class="p-3 rounded-xl bg-muted-theme border border-theme flex flex-col gap-1">
+                        <kbd class="self-start px-2 py-0.5 rounded-md bg-amber-500/15 border border-amber-500/30 font-mono font-extrabold text-amber-600 dark:text-amber-300">Ctrl+S</kbd>
+                        <span data-i18n="hotkeyCtrlS" class="text-sub font-semibold">Зберегти на паузу</span>
+                    </div>
+                    <div class="p-3 rounded-xl bg-muted-theme border border-theme flex flex-col gap-1">
+                        <kbd class="self-start px-2 py-0.5 rounded-md bg-emerald-500/15 border border-emerald-500/30 font-mono font-extrabold text-emerald-600 dark:text-emerald-300">Ctrl+E</kbd>
+                        <span data-i18n="hotkeyCtrlE" class="text-sub font-semibold">Експорт в Excel</span>
+                    </div>
+                </div>
+            </div>
         </div>
     </section>
 
@@ -774,20 +829,20 @@
 
         <div class="max-w-3xl w-full mx-auto grid grid-cols-2 sm:grid-cols-4 gap-2.5">
             <button type="button" onclick="playBeep('shortage', true)" class="btn-interactive p-3 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-left cursor-pointer">
-                <div class="text-xs font-bold text-blue-400">🎵 +1 пік (ще є)</div>
-                <div class="text-[11px] text-slate-400">Подвійний легкий тон</div>
+                <div data-i18n="blindLegShortage" class="text-xs font-bold text-blue-400">🎵 +1 пік (ще є)</div>
+                <div data-i18n="blindLegShortageSub" class="text-[11px] text-slate-400">Подвійний легкий тон</div>
             </button>
             <button type="button" onclick="playBeep('complete', true)" class="btn-interactive p-3 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-left cursor-pointer">
-                <div class="text-xs font-bold text-emerald-400">🎶 Зійшлося (0)</div>
-                <div class="text-[11px] text-slate-400">Світла мелодія вгору</div>
+                <div data-i18n="blindLegComplete" class="text-xs font-bold text-emerald-400">🎶 Зійшлося (0)</div>
+                <div data-i18n="blindLegCompleteSub" class="text-[11px] text-slate-400">Світла мелодія вгору</div>
             </button>
             <button type="button" onclick="playBeep('overstock', true)" class="btn-interactive p-3 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-left cursor-pointer">
-                <div class="text-xs font-bold text-purple-400">⚠️ Пересорт (+)</div>
-                <div class="text-[11px] text-slate-400">Сигнал перевищення</div>
+                <div data-i18n="blindLegOverstock" class="text-xs font-bold text-purple-400">⚠️ Пересорт (+)</div>
+                <div data-i18n="blindLegOverstockSub" class="text-[11px] text-slate-400">Сигнал перевищення</div>
             </button>
             <button type="button" onclick="playBeep('error', true)" class="btn-interactive p-3 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-left cursor-pointer">
-                <div class="text-xs font-bold text-rose-400">🚨 Не знайдено</div>
-                <div class="text-[11px] text-slate-400">Низький подвійний гудок</div>
+                <div data-i18n="blindLegError" class="text-xs font-bold text-rose-400">🚨 Не знайдено</div>
+                <div data-i18n="blindLegErrorSub" class="text-[11px] text-slate-400">Низький подвійний гудок</div>
             </button>
         </div>
     </div>
@@ -864,12 +919,44 @@
             </div>
 
             <div class="px-6 py-3.5 bg-muted-theme border-t border-theme flex items-center justify-between gap-3 shrink-0">
-                <button type="button" id="fullCardAddPickBtn" class="btn-interactive px-4 py-2 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 text-white text-xs font-bold shadow-sm cursor-pointer">
-                    <span data-i18n="btnAddPickCard">+1 пік до цього товару</span>
-                </button>
+                <div class="flex flex-wrap items-center gap-2">
+                    <button type="button" id="fullCardAddPickBtn" class="btn-interactive px-4 py-2 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 text-white text-xs font-bold shadow-sm cursor-pointer">
+                        <span data-i18n="btnAddPickCard">+1 пік до цього товару</span>
+                    </button>
+                    <button type="button" id="fullCardPrintLabelBtn" class="btn-interactive px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold shadow-sm cursor-pointer">
+                        <span data-i18n="btnPrintLabel">🖨 Друк етикетки</span>
+                    </button>
+                </div>
                 <button type="button" onclick="closeProductFullCard()" class="px-4 py-2 rounded-xl bg-muted-theme border border-theme text-sub text-xs font-bold cursor-pointer">
                     <span data-i18n="btnClose">Закрити</span>
                 </button>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- МОДАЛЬНЕ ВІКНО: ДРУК ЕТИКЕТКИ / ШТРИХ-КОДУ -->
+    <div id="printLabelModal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="glass-strong rounded-3xl max-w-md w-full shadow-2xl overflow-hidden flex flex-col">
+            <div class="px-5 py-4 bg-muted-theme border-b border-theme flex items-center justify-between gap-3">
+                <h3 data-i18n="printLabelTitle" class="text-sm font-extrabold text-main">Друк етикетки товару</h3>
+                <button type="button" onclick="closePrintLabelModal()" class="w-8 h-8 rounded-xl bg-muted-theme border border-theme text-sub font-bold flex items-center justify-center cursor-pointer">✕</button>
+            </div>
+            <div class="p-5 space-y-4">
+                <div class="flex items-center gap-2">
+                    <select id="printLabelSizeSelect" onchange="renderLabelPreview()" class="glass-input flex-1 px-3 py-2 rounded-xl text-xs font-bold outline-none">
+                        <option value="58x40" data-i18n="printLabelSize58">Термоетикетка 58×40 мм</option>
+                        <option value="50x30" data-i18n="printLabelSize50">Термоетикетка 50×30 мм</option>
+                        <option value="a4" data-i18n="printLabelSizeA4">Звичайний принтер</option>
+                    </select>
+                </div>
+                <div class="p-4 rounded-2xl bg-slate-200/70 dark:bg-slate-900/70 border border-dashed border-theme flex items-center justify-center">
+                    <div id="labelPreviewCard" class="bg-white text-slate-900 rounded-md shadow-md p-3 border border-slate-300 flex flex-col items-center justify-between text-center" style="width: 240px; min-height: 160px;"></div>
+                </div>
+            </div>
+            <div class="px-5 py-3.5 bg-muted-theme border-t border-theme flex items-center justify-end gap-2">
+                <button type="button" onclick="closePrintLabelModal()" class="px-4 py-2 rounded-xl bg-muted-theme border border-theme text-sub text-xs font-bold cursor-pointer"><span data-i18n="btnClose">Закрити</span></button>
+                <button type="button" onclick="executePrintLabel()" class="btn-interactive px-4 py-2 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 text-white text-xs font-bold shadow-sm cursor-pointer"><span data-i18n="printBtnNow">🖨 Друкувати</span></button>
             </div>
         </div>
     </div>
@@ -1056,7 +1143,7 @@
                 blindPlaceholder: 'Скануйте штрих-код або введіть назву / ціну...',
                 blindNotFound: '🚨 Не знайдено в базі!',
                 blindBarcodeLabel: 'Штрих-код: {code}',
-                blindMatched: t('blindMatched'),
+                blindMatched: '✅ ЗІЙШЛОСЯ (0)!',
                 blindOverstock: '⚠️ ПЕРЕСОРТ (+{diff})',
                 blindLeft: 'Залишилось: {diff} шт.',
                 blindFactLine: 'Факт: {fact} із {exp} · {status}',
@@ -1107,7 +1194,86 @@
                 roleCodeId: '🆔 ID / Артикул',
                 roleImage: '🖼️ Фото (URL)',
                 roleDesc: '📝 Опис',
-                roleExtra: '➕ Дод. поле (в картку)'
+                roleExtra: '➕ Дод. поле (в картку)',
+                days7: '7 днів',
+                days14: '14 днів',
+                days30: '30 днів',
+                days60: '60 днів',
+                sndShortage: '🎵 +1 пік',
+                sndComplete: '🎶 Зійшлося',
+                sndOverstock: '⚠️ Пересорт',
+                sndError: '🚨 Помилка',
+                sndTest: 'Тест',
+                blindLegShortage: '🎵 +1 пік (ще є)',
+                blindLegShortageSub: 'Подвійний легкий тон',
+                blindLegComplete: '🎶 Зійшлося (0)',
+                blindLegCompleteSub: 'Світла мелодія вгору',
+                blindLegOverstock: '⚠️ Пересорт (+)',
+                blindLegOverstockSub: 'Сигнал перевищення',
+                blindLegError: '🚨 Не знайдено',
+                blindLegErrorSub: 'Низький подвійний гудок',
+                lblPriceShort: 'Ціна:',
+                lblExpectedShort: 'По базі:',
+                lblDiffShort: 'Різниця:',
+                searchColsLabel: 'Стовпців:',
+                dbBadgeDesktop: '💾 Локальна база ПК: {path}{backups}',
+                dbBadgeBackups: ' · Бекапів: {n}',
+                backupCountSuffix: ' ({n} шт.)',
+                toastNoActive: 'Немає активного переобліку',
+                toastProgressSaved: 'Поточний прогрес збережено на паузу!',
+                toastRestoreOk: 'Базу відновлено з {file}!',
+                toastRestoreErr: 'Помилка відновлення: {err}',
+                toastNoStatsExport: 'Немає даних для експорту статистики',
+                toastDbBackupSaved: 'Резервну копію бази збережено!',
+                toastDbFileSaved: 'Файл бази збережено!',
+                toastDbImported: 'Базу імпортовано ({n} переобліків)!',
+                toastDbInvalid: 'Невірний формат файлу бази даних',
+                toastDbReadErr: 'Помилка читання файлу бази даних',
+                toastEnterItemName: 'Введіть назву товару!',
+                toastEnterTemplateName: 'Введіть назву шаблону (напр. KeyCRM, Торгсофт, Prom)',
+                toastSelectNameCol: 'Обов’язково вкажіть стовпець «Назва товару»!',
+                toastNoItemsFound: 'Не знайдено жодного товару для імпорту.',
+                toastXlsxMissing: 'Бібліотека Excel не завантажена!',
+                toastFileEmpty: 'Файл порожній або таблицю не знайдено!',
+                toastFileReadErr: 'Не вдалося прочитати файл: {err}',
+                toastCheckFormat: 'перевірте формат',
+                toastScanAdded: '+1: {name} (Різниця: {diff})',
+                extraDescKey: 'Опис',
+                extraParamPrefix: 'Параметр',
+                extraSourceKey: 'Джерело',
+                extraSourceVal: 'Додано під час переобліку (Пересорт)',
+                defaultSessionTitle: 'Переоблік від {date}',
+                activeSessionLabel: 'Поточний активний',
+                sampleSessionTitle: 'Тестовий переоблік',
+                photoPlaceholder: 'Фото',
+                btnPrintLabel: '🖨 Друк етикетки',
+                printLabelTitle: 'Друк етикетки товару',
+                printLabelSize58: 'Термоетикетка 58×40 мм',
+                printLabelSize50: 'Термоетикетка 50×30 мм',
+                printLabelSizeA4: 'Звичайний принтер',
+                printLabelSku: 'Арт:',
+                printLabelNoBarcode: 'Без штрих-коду',
+                printBtnNow: '🖨 Друкувати',
+                updTitle: '🔄 Оновлення програми',
+                updSubtitle: 'Автоматична перевірка нових версій на GitHub Releases',
+                updCurrentVer: 'Поточна версія:',
+                updBtnCheck: 'Перевірити оновлення',
+                updBtnDownload: '⬇️ Завантажити оновлення',
+                updBtnInstall: '🚀 Встановити та перезапустити',
+                updStatusIdle: 'Натисніть «Перевірити оновлення», щоб дізнатися про нові версії.',
+                updStatusChecking: 'Перевіряємо GitHub Releases...',
+                updStatusUpToDate: 'У вас встановлена найновіша версія (v{v}).',
+                updStatusAvailable: 'Доступна нова версія v{v}!',
+                updStatusDownloading: 'Завантаження оновлення: {p}%...',
+                updStatusDownloaded: 'Оновлення v{v} готове до встановлення!',
+                updStatusDev: 'Режим розробника (v{v}). Автооновлення працює у зібраному .exe.',
+                updStatusBrowser: 'Автооновлення доступне у настільній версії Windows (.exe).',
+                updStatusError: 'Не вдалося перевірити оновлення (офлайн або помилка мережі).',
+                hotkeyHintTitle: 'Гарячі клавіші',
+                hotkeyF2: 'Сліпе сканування',
+                hotkeyCtrlS: 'Зберегти на паузу',
+                hotkeyCtrlE: 'Експорт в Excel',
+                toastNoItemsExport: 'Немає товарів для експорту в Excel!'
             },
             en: {
                 appName: 'Pereoblik PRO',
@@ -1310,7 +1476,86 @@
                 roleCodeId: '🆔 ID / SKU',
                 roleImage: '🖼️ Photo (URL)',
                 roleDesc: '📝 Description',
-                roleExtra: '➕ Extra field (card)'
+                roleExtra: '➕ Extra field (card)',
+                days7: '7 days',
+                days14: '14 days',
+                days30: '30 days',
+                days60: '60 days',
+                sndShortage: '🎵 +1 scan',
+                sndComplete: '🎶 Matched',
+                sndOverstock: '⚠️ Overstock',
+                sndError: '🚨 Error',
+                sndTest: 'Test',
+                blindLegShortage: '🎵 +1 scan (more left)',
+                blindLegShortageSub: 'Light double tone',
+                blindLegComplete: '🎶 Matched (0)',
+                blindLegCompleteSub: 'Ascending chime',
+                blindLegOverstock: '⚠️ Overstock (+)',
+                blindLegOverstockSub: 'Excess alert tone',
+                blindLegError: '🚨 Not found',
+                blindLegErrorSub: 'Low double buzz',
+                lblPriceShort: 'Price:',
+                lblExpectedShort: 'Expected:',
+                lblDiffShort: 'Diff:',
+                searchColsLabel: 'Columns:',
+                dbBadgeDesktop: '💾 Local PC DB: {path}{backups}',
+                dbBadgeBackups: ' · Backups: {n}',
+                backupCountSuffix: ' ({n})',
+                toastNoActive: 'No active stocktake',
+                toastProgressSaved: 'Current progress saved on pause!',
+                toastRestoreOk: 'Database restored from {file}!',
+                toastRestoreErr: 'Restore error: {err}',
+                toastNoStatsExport: 'No data to export analytics',
+                toastDbBackupSaved: 'Database backup saved!',
+                toastDbFileSaved: 'Database file saved!',
+                toastDbImported: 'Database imported ({n} sessions)!',
+                toastDbInvalid: 'Invalid database file format',
+                toastDbReadErr: 'Error reading database file',
+                toastEnterItemName: 'Please enter product name!',
+                toastEnterTemplateName: 'Enter template name (e.g. KeyCRM, Torgsoft, Prom)',
+                toastSelectNameCol: 'Please assign the “Product name” column!',
+                toastNoItemsFound: 'No items found to import.',
+                toastXlsxMissing: 'Excel library is not loaded!',
+                toastFileEmpty: 'File is empty or no table found!',
+                toastFileReadErr: 'Could not read file: {err}',
+                toastCheckFormat: 'check file format',
+                toastScanAdded: '+1: {name} (Diff: {diff})',
+                extraDescKey: 'Description',
+                extraParamPrefix: 'Field',
+                extraSourceKey: 'Source',
+                extraSourceVal: 'Added during stocktake (Overstock)',
+                defaultSessionTitle: 'Stocktake {date}',
+                activeSessionLabel: 'Current active',
+                sampleSessionTitle: 'Sample stocktake',
+                photoPlaceholder: 'Photo',
+                btnPrintLabel: '🖨 Print label',
+                printLabelTitle: 'Print product label',
+                printLabelSize58: 'Thermal label 58×40 mm',
+                printLabelSize50: 'Thermal label 50×30 mm',
+                printLabelSizeA4: 'Regular printer',
+                printLabelSku: 'SKU:',
+                printLabelNoBarcode: 'No barcode',
+                printBtnNow: '🖨 Print',
+                updTitle: '🔄 Software updates',
+                updSubtitle: 'Automatic check for new releases on GitHub Releases',
+                updCurrentVer: 'Current version:',
+                updBtnCheck: 'Check for updates',
+                updBtnDownload: '⬇️ Download update',
+                updBtnInstall: '🚀 Install & restart',
+                updStatusIdle: 'Click “Check for updates” to look for new versions.',
+                updStatusChecking: 'Checking GitHub Releases...',
+                updStatusUpToDate: 'You are using the latest version (v{v}).',
+                updStatusAvailable: 'New version v{v} is available!',
+                updStatusDownloading: 'Downloading update: {p}%...',
+                updStatusDownloaded: 'Update v{v} is ready to install!',
+                updStatusDev: 'Developer mode (v{v}). Auto-update runs in packaged .exe.',
+                updStatusBrowser: 'Auto-update is available in the Windows desktop app (.exe).',
+                updStatusError: 'Could not check for updates (offline or network error).',
+                hotkeyHintTitle: 'Hotkeys',
+                hotkeyF2: 'Blind scanner mode',
+                hotkeyCtrlS: 'Save to pause',
+                hotkeyCtrlE: 'Export to Excel',
+                toastNoItemsExport: 'No items to export to Excel!'
             }
         };
 
@@ -1345,17 +1590,21 @@
                 el.setAttribute('title', t(el.getAttribute('data-i18n-title')));
             });
 
-            // Quick header language indicator
-            const quickLbl = document.getElementById('quickLangLabel');
-            if (quickLbl) quickLbl.textContent = lang === 'en' ? '🇬🇧 EN' : '🇺🇦 UA';
+            // Top header segmented language switch
+            const hdrUk = document.getElementById('hdrLangUk');
+            const hdrEn = document.getElementById('hdrLangEn');
+            const hdrActive = 'flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-extrabold transition-all cursor-pointer bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-md shadow-blue-600/35 ring-1 ring-blue-400/50';
+            const hdrInactive = 'flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-bold transition-all cursor-pointer text-sub hover:text-main hover:bg-black/5 dark:hover:bg-white/10';
+            if (hdrUk) { hdrUk.className = lang === 'uk' ? hdrActive : hdrInactive; hdrUk.setAttribute('aria-pressed', String(lang === 'uk')); }
+            if (hdrEn) { hdrEn.className = lang === 'en' ? hdrActive : hdrInactive; hdrEn.setAttribute('aria-pressed', String(lang === 'en')); }
 
-            // Settings language buttons
+            // Settings segmented language switch
             const ukBtn = document.getElementById('langBtnUk');
             const enBtn = document.getElementById('langBtnEn');
-            const activeCls = 'btn-interactive p-3 rounded-xl border-2 border-blue-500 bg-blue-500/12 text-blue-600 dark:text-blue-300 text-center text-xs font-extrabold cursor-pointer';
-            const inactiveCls = 'btn-interactive p-3 rounded-xl border border-theme bg-muted-theme text-sub text-center text-xs font-bold cursor-pointer';
-            if (ukBtn) ukBtn.className = lang === 'uk' ? activeCls : inactiveCls;
-            if (enBtn) enBtn.className = lang === 'en' ? activeCls : inactiveCls;
+            const setActive = 'btn-interactive px-3 py-3 rounded-xl border border-blue-500 bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-lg shadow-blue-600/30 ring-2 ring-blue-400/40 flex items-center justify-center gap-2.5 text-xs font-extrabold transition-all cursor-pointer';
+            const setInactive = 'btn-interactive px-3 py-3 rounded-xl border border-transparent bg-transparent text-sub hover:text-main hover:bg-black/5 dark:hover:bg-white/10 flex items-center justify-center gap-2.5 text-xs font-bold transition-all cursor-pointer';
+            if (ukBtn) { ukBtn.className = lang === 'uk' ? setActive : setInactive; ukBtn.setAttribute('aria-pressed', String(lang === 'uk')); }
+            if (enBtn) { enBtn.className = lang === 'en' ? setActive : setInactive; enBtn.setAttribute('aria-pressed', String(lang === 'en')); }
 
             // Theme button labels inside Settings
             const themeLabels = {
@@ -1387,19 +1636,34 @@
             const headerLbl = document.getElementById('headerStatusLabel');
             if (headerLbl) headerLbl.textContent = isDesktopApp ? t('headerStatusDesktop') : t('headerStatusBrowser');
 
-            if (typeof renderAll === 'function') renderAll();
-            if (activeTabName === 'stats' && typeof renderStatsWorkspace === 'function') renderStatsWorkspace();
-            if (activeTabName === 'archive' && typeof renderArchiveWorkspace === 'function') renderArchiveWorkspace();
-            if (activeTabName === 'settings' && typeof renderSettingsWorkspace === 'function') renderSettingsWorkspace();
+            try { if (typeof renderAll === 'function') renderAll(); } catch (e) { console.error(e); }
+            try { if (activeTabName === 'stats' && typeof renderStatsWorkspace === 'function') renderStatsWorkspace(); } catch (e) { console.error(e); }
+            try { if (activeTabName === 'archive' && typeof renderArchiveWorkspace === 'function') renderArchiveWorkspace(); } catch (e) { console.error(e); }
+            try { if (activeTabName === 'settings' && typeof renderSettingsWorkspace === 'function') renderSettingsWorkspace(); } catch (e) { console.error(e); }
             if (!document.getElementById('columnMapperModal')?.classList.contains('hidden')) {
                 renderColumnMapperPreview();
+            }
+            if (typeof renderUpdaterStatusUI === 'function') {
+                renderUpdaterStatusUI();
+            }
+            if (!document.getElementById('printLabelModal')?.classList.contains('hidden')) {
+                renderLabelPreview();
             }
         }
 
         function setLanguage(lang) {
-            appSettings.lang = lang === 'en' ? 'en' : 'uk';
-            saveState(true);
-            applyLanguage();
+            const nextLang = lang === 'en' ? 'en' : 'uk';
+            appSettings.lang = nextLang;
+            try {
+                applyLanguage();
+            } catch (err) {
+                console.error('applyLanguage error:', err);
+            }
+            try {
+                saveState(true);
+            } catch (err) {
+                console.error('saveState error on language switch:', err);
+            }
         }
 
         function toggleLanguage() {
@@ -1490,7 +1754,7 @@
                     if (res && res.ok && res.data) {
                         desktopDbCache = { ...res.data };
                         if (res.source && res.source.startsWith('backup:')) {
-                            showToast('Базу відновлено з автоматичного бекапу!', 'warning');
+                            showToast(t('toastBackupRestored'), 'warning');
                         }
                     } else {
                         try {
@@ -1698,7 +1962,7 @@
                     matrix = parseDelimitedText(text, ext === 'tsv' ? '\t' : null);
                 } else {
                     if (typeof XLSX === 'undefined') {
-                        showToast('Бібліотека Excel не завантажена!', 'error');
+                        showToast(t('toastXlsxMissing'), 'error');
                         return;
                     }
                     const buffer = await file.arrayBuffer();
@@ -1713,14 +1977,14 @@
                     .filter(row => row.some(c => c !== ''));
 
                 if (!matrix.length) {
-                    showToast('Файл порожній або таблицю не знайдено!', 'warning');
+                    showToast(t('toastFileEmpty'), 'warning');
                     return;
                 }
 
                 openColumnMapper(matrix, file.name, ext.toUpperCase());
             } catch (err) {
                 console.error(err);
-                showToast('Не вдалося прочитати файл: ' + (err.message || 'перевірте формат'), 'error');
+                showToast(t('toastFileReadErr', { err: err.message || t('toastCheckFormat') }), 'error');
             } finally {
                 event.target.value = '';
             }
@@ -1900,7 +2164,7 @@
                 const maxRows = Math.min(10, matrix.length);
                 hSelect.innerHTML = Array.from({ length: maxRows }, (_, i) => {
                     const preview = (matrix[i] || []).filter(Boolean).slice(0, 3).join(' · ').slice(0, 42);
-                    return `<option value="${i}" ${i === headerRowIndex ? 'selected' : ''}>Рядок ${i + 1}: ${escapeHtml(preview || '—')}</option>`;
+                    return `<option value="${i}" ${i === headerRowIndex ? 'selected' : ''}>${t('mapRowPrefix')} ${i + 1}: ${escapeHtml(preview || '—')}</option>`;
                 }).join('');
             }
 
@@ -1915,7 +2179,7 @@
             const sig = (matrix[headerRowIndex] || []).map(s => String(s).toLowerCase().trim()).join('|');
             const matchedTpl = (appSettings.crmTemplates || []).find(t => t.headersSignature === sig);
             if (matchedTpl && Array.isArray(matchedTpl.mapping)) {
-                mapperState.mapping = matchedTpl.mapping.slice(0, mapping.length);
+                mapperState.mapping = Array.from({ length: mapping.length }, (_, c) => matchedTpl.mapping[c] || 'ignore');
                 if (tSelect) tSelect.value = matchedTpl.id;
             }
 
@@ -1975,7 +2239,7 @@
                     ${Array.from({ length: colCount }, (_, c) => {
                         const role = mapping[c] || 'ignore';
                         const isAssigned = role !== 'ignore' && role !== 'extra';
-                        const hName = headers[c] || `Стовпець ${c + 1}`;
+                        const hName = headers[c] || `${t('mapColPrefix')} ${c + 1}`;
                         return `
                             <th class="p-2.5 min-w-[165px] align-top border-l border-theme">
                                 <div class="text-[11px] font-bold text-sub truncate mb-1.5" title="${escapeHtml(hName)}">${escapeHtml(hName)}</div>
@@ -2014,7 +2278,7 @@
             const nameInput = document.getElementById('mapperSaveTemplateName');
             const name = (nameInput?.value || '').trim();
             if (!name) {
-                showToast('Введіть назву шаблону (напр. KeyCRM, Торгсофт, Prom)', 'warning');
+                showToast(t('toastEnterTemplateName'), 'warning');
                 return;
             }
             const sig = (mapperState.matrix[mapperState.headerRowIndex] || [])
@@ -2046,7 +2310,7 @@
             const { matrix, headerRowIndex, mapping } = mapperState;
             const nameIdx = mapping.indexOf('name');
             if (nameIdx === -1) {
-                showToast('Обов’язково вкажіть стовпець «Назва товару»!', 'warning');
+                showToast(t('toastSelectNameCol'), 'warning');
                 return;
             }
 
@@ -2077,7 +2341,7 @@
 
                 const extraDetails = {};
                 if (descIdx !== -1 && String(row[descIdx] || '').trim()) {
-                    extraDetails['Опис'] = String(row[descIdx]).trim();
+                    extraDetails[t('extraDescKey')] = String(row[descIdx]).trim();
                 }
 
                 mapping.forEach((role, cIdx) => {
@@ -2088,7 +2352,7 @@
                         imageUrl = val;
                         return;
                     }
-                    const label = String(headers[cIdx] || `Параметр ${cIdx + 1}`).trim();
+                    const label = String(headers[cIdx] || `${t('extraParamPrefix')} ${cIdx + 1}`).trim();
                     extraDetails[label] = val;
                 });
 
@@ -2107,7 +2371,7 @@
             }
 
             if (!parsedItems.length) {
-                showToast('Не знайдено жодного товару для імпорту.', 'warning');
+                showToast(t('toastNoItemsFound'), 'warning');
                 return;
             }
 
@@ -2251,7 +2515,7 @@
                         : t('blindLeft', { diff });
                 updateBlindScannerDisplay(status, found.name, t('blindFactLine', { fact: found.scannedQty, exp: found.expectedQty, status: statusLabel }));
             } else {
-                showToast(`+1: ${found.name} (Різниця: ${diff > 0 ? '+' + diff : diff})`, status === 'overstock' ? 'warning' : 'success');
+                showToast(t('toastScanAdded', { name: found.name, diff: diff > 0 ? '+' + diff : diff }), status === 'overstock' ? 'warning' : 'success');
             }
 
             saveState();
@@ -2324,7 +2588,7 @@
             ).slice(0, 12);
 
             if (!matches.length) {
-                dropdown.innerHTML = `<div class="p-3 text-xs text-dim text-center">Нічого не знайдено за запитом «${escapeHtml(query)}»</div>`;
+                dropdown.innerHTML = `<div class="p-3 text-xs text-dim text-center">${t('searchNothing', { q: escapeHtml(query) })}</div>`;
                 dropdown.classList.remove('hidden');
                 return;
             }
@@ -2335,10 +2599,10 @@
                         <div class="min-w-0">
                             <div class="font-semibold text-xs sm:text-sm text-main truncate">${escapeHtml(item.name)}</div>
                             <div class="text-[11px] text-dim">
-                                Ціна: <b>${Number(item.price).toFixed(2)} грн</b> · По базі: <b>${item.expectedQty}</b> · Різниця: <b class="${diff < 0 ? 'text-rose-500' : diff === 0 ? 'text-emerald-500' : 'text-purple-500'}">${diff > 0 ? '+' + diff : diff}</b>
+                                ${t('lblPriceShort')} <b>${Number(item.price).toFixed(2)} ${t('currency')}</b> · ${t('lblExpectedShort')} <b>${item.expectedQty}</b> · ${t('lblDiffShort')} <b class="${diff < 0 ? 'text-rose-500' : diff === 0 ? 'text-emerald-500' : 'text-purple-500'}">${diff > 0 ? '+' + diff : diff}</b>
                             </div>
                         </div>
-                        <span class="shrink-0 px-2.5 py-1 rounded-lg bg-blue-600 text-white text-xs font-bold">+1 пік</span>
+                        <span class="shrink-0 px-2.5 py-1 rounded-lg bg-blue-600 text-white text-xs font-bold">${t('searchPlusPick')}</span>
                     </button>
                 `;
             }).join('');
@@ -2373,9 +2637,9 @@
                     <button type="button" onclick="selectBlindScannerSuggestion('${item.id}')" class="w-full p-3.5 hover:bg-slate-800 transition flex items-center justify-between gap-3 cursor-pointer">
                         <div class="min-w-0">
                             <div class="font-bold text-sm text-white truncate">${escapeHtml(item.name)}</div>
-                            <div class="text-xs text-slate-400 mt-0.5">Ціна: <b class="text-slate-200">${Number(item.price).toFixed(2)} грн</b> · По базі: <b class="text-slate-200">${item.expectedQty}</b> · Різниця: <b class="${diffColor}">${diff > 0 ? '+' + diff : diff}</b></div>
+                            <div class="text-xs text-slate-400 mt-0.5">${t('lblPriceShort')} <b class="text-slate-200">${Number(item.price).toFixed(2)} ${t('currency')}</b> · ${t('lblExpectedShort')} <b class="text-slate-200">${item.expectedQty}</b> · ${t('lblDiffShort')} <b class="${diffColor}">${diff > 0 ? '+' + diff : diff}</b></div>
                         </div>
-                        <span class="shrink-0 px-3 py-1.5 rounded-xl bg-blue-600 text-white text-xs font-extrabold">+1 пік</span>
+                        <span class="shrink-0 px-3 py-1.5 rounded-xl bg-blue-600 text-white text-xs font-extrabold">${t('searchPlusPick')}</span>
                     </button>
                 `;
             }).join('');
@@ -2497,7 +2761,7 @@
                             }
                         });
                     }
-                    const fallbackImg = makeOfflinePlaceholderSvg('Фото');
+                    const fallbackImg = makeOfflinePlaceholderSvg(t('photoPlaceholder'));
                     const compactPhoto = item.imageUrl
                         ? `<img src="${escapeHtml(item.imageUrl)}" alt="${escapeHtml(item.name)}" onclick="openProductFullCard('${item.id}')" onerror="this.onerror=null;this.src='${fallbackImg}';" class="w-14 h-14 shrink-0 rounded-xl object-cover border border-theme bg-muted-theme cursor-pointer">`
                         : `<div onclick="openProductFullCard('${item.id}')" class="w-14 h-14 shrink-0 rounded-xl border border-dashed border-theme bg-muted-theme flex items-center justify-center text-dim text-lg cursor-pointer">🖼️</div>`;
@@ -2654,7 +2918,7 @@
         }
 
         function saveCurrentInventorySnapshot() {
-            if (!inventoryItems.length) { showToast('Немає активного переобліку', 'warning'); return; }
+            if (!inventoryItems.length) { showToast(t('toastNoActive'), 'warning'); return; }
             const sessionId = currentSessionMeta.id || ('sess_' + Date.now());
             currentSessionMeta.id = sessionId;
             if (!currentSessionMeta.title) currentSessionMeta.title = `Переоблік від ${new Date().toLocaleString('uk-UA')}`;
@@ -2665,7 +2929,7 @@
             renderArchiveWorkspace();
             updateArchiveBadges();
             playBeep('complete');
-            showToast('Поточний прогрес збережено!', 'success');
+            showToast(t('toastProgressSaved'), 'success');
         }
 
         function completeAndArchiveInventory() {
@@ -2763,7 +3027,7 @@
                             <button type="button" onclick="resumeSavedSession('${sess.id}')" class="btn-interactive px-3.5 py-2 rounded-xl ${isPaused ? 'bg-amber-500 hover:bg-amber-400 text-white' : 'bg-blue-500/15 hover:bg-blue-500/25 text-blue-700 dark:text-blue-300 border border-blue-500/30'} text-xs font-bold cursor-pointer">
                                 ${isPaused ? t('btnResume') : t('btnOpenCopy')}
                             </button>
-                            <button type="button" onclick="deleteSavedSession('${sess.id}')" class="p-2 rounded-xl text-rose-600 dark:text-rose-400 hover:bg-rose-500/15 transition cursor-pointer" title="Видалити">🗑️</button>
+                            <button type="button" onclick="deleteSavedSession('${sess.id}')" class="p-2 rounded-xl text-rose-600 dark:text-rose-400 hover:bg-rose-500/15 transition cursor-pointer" title="${t('btnDelete')}">🗑️</button>
                         </div>
                     </div>
                 `;
@@ -2827,7 +3091,7 @@
                     <td class="py-2.5 px-4 text-center font-mono text-sub">${p.sessionsCount}</td>
                     <td class="py-2.5 px-4 text-center"><span class="px-2.5 py-0.5 rounded-full bg-blue-500/15 text-blue-700 dark:text-blue-300 font-mono font-bold">${p.totalUnits}</span></td>
                     <td class="py-2.5 px-4 text-center font-mono text-amber-600 dark:text-amber-400">${p.reservedTotal > 0 ? p.reservedTotal : '—'}</td>
-                    <td class="py-2.5 px-4 text-right font-mono text-sub">${(p.totalUnits * p.price).toFixed(2)} грн</td>
+                    <td class="py-2.5 px-4 text-right font-mono text-sub">${(p.totalUnits * p.price).toFixed(2)} ${t('currency')}</td>
                 </tr>
             `).join('');
         }
@@ -2857,7 +3121,7 @@
                         <div class="p-3.5 rounded-xl bg-muted-theme border border-theme flex items-center justify-between gap-2">
                             <div class="min-w-0">
                                 <div class="font-bold text-xs text-main truncate">🧩 ${escapeHtml(t.name)}</div>
-                                <div class="text-[11px] text-dim mt-0.5">Стовпців: ${(t.mapping || []).filter(m => m !== 'ignore').length} · ${new Date(t.createdAt).toLocaleDateString('uk-UA')}</div>
+                                <div class="text-[11px] text-dim mt-0.5">${t('searchColsLabel')} ${(t.mapping || []).filter(m => m !== 'ignore').length} · ${new Date(t.createdAt).toLocaleDateString('uk-UA')}</div>
                             </div>
                             <button type="button" onclick="deleteCrmTemplate('${t.id}')" class="px-2 py-1 rounded-lg text-rose-600 dark:text-rose-400 hover:bg-rose-500/15 text-xs font-bold cursor-pointer">🗑️</button>
                         </div>
@@ -2871,8 +3135,8 @@
                 try {
                     const info = await window.desktopAPI.getDatabaseInfo();
                     document.getElementById('adminDbPath').textContent = info.dbPath;
-                    document.getElementById('adminDbSize').textContent = info.dbExists ? formatBytes(info.dbSizeBytes) : 'ще не створено';
-                    document.getElementById('adminLastBackup').textContent = info.latestBackupDate ? `${info.latestBackupDate} (${info.backupsCount} шт.)` : 'немає';
+                    document.getElementById('adminDbSize').textContent = info.dbExists ? formatBytes(info.dbSizeBytes) : t('dbNotCreated');
+                    document.getElementById('adminLastBackup').textContent = info.latestBackupDate ? `${info.latestBackupDate}${t('backupCountSuffix', { n: info.backupsCount })}` : t('dbNoBackup');
 
                     const bList = document.getElementById('adminBackupsList');
                     if (bList) {
@@ -2929,9 +3193,9 @@
                 renderAll();
                 renderSettingsWorkspace();
                 playBeep('complete');
-                showToast(`Базу відновлено з ${fileName}!`, 'success');
+                showToast(t('toastRestoreOk', { file: fileName }), 'success');
             } else {
-                showToast('Помилка відновлення: ' + (res?.error || ''), 'error');
+                showToast(t('toastRestoreErr', { err: res?.error || '' }), 'error');
             }
         }
 
@@ -2957,8 +3221,8 @@
             try {
                 const info = await window.desktopAPI.getDatabaseInfo();
                 if (badge && info) {
-                    const backupText = info.backupsCount > 0 ? ` · Бекапів: ${info.backupsCount}` : '';
-                    badge.textContent = `💾 Локальна база ПК: ${info.dbPath}${backupText}`;
+                    const backupText = info.backupsCount > 0 ? t('dbBadgeBackups', { n: info.backupsCount }) : '';
+                    badge.textContent = t('dbBadgeDesktop', { path: info.dbPath, backups: backupText });
                 }
             } catch (_) {}
         }
@@ -2967,7 +3231,7 @@
         // 9. ЕКСПОРТ В EXCEL ТА РЕЗЕРВНА БАЗА (.JSON)
         // =========================================================================
         function exportResultsToExcel() {
-            if (!inventoryItems.length) return;
+            if (!inventoryItems.length) { showToast(t('toastNoItemsExport'), 'warning'); return; }
             const rows = inventoryItems.map((item, idx) => {
                 const st = getItemStatus(item);
                 const diff = (Number(item.scannedQty || 0) + Number(item.reservedQty || 0)) - Number(item.expectedQty || 0);
@@ -2993,7 +3257,7 @@
 
         function exportStatsToExcel() {
             const { list } = getAggregatedProductStats();
-            if (!list.length) { showToast('Немає даних для експорту статистики', 'warning'); return; }
+            if (!list.length) { showToast(t('toastNoStatsExport'), 'warning'); return; }
             const rows = list.map((p, idx) => ({
                 '№': idx + 1, 'Штрих-код': p.barcode, 'Назва товару': p.name,
                 'Кількість інвентаризацій': p.sessionsCount, 'Всього пікнуто (шт.)': p.totalUnits,
@@ -3018,7 +3282,7 @@
             const fileName = `База_переобліків_${new Date().toISOString().slice(0, 10)}.json`;
             if (isDesktopApp && window.desktopAPI.saveJsonBackupDialog) {
                 const res = await window.desktopAPI.saveJsonBackupDialog(fileName, JSON.stringify(payload, null, 2));
-                if (res && res.ok) showToast('Резервну копію бази збережено!', 'success');
+                if (res && res.ok) showToast(t('toastDbBackupSaved'), 'success');
                 return;
             }
             const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json;charset=utf-8' });
@@ -3027,7 +3291,7 @@
             a.href = url; a.download = fileName;
             document.body.appendChild(a); a.click(); document.body.removeChild(a);
             URL.revokeObjectURL(url);
-            showToast('Файл бази збережено!', 'success');
+            showToast(t('toastDbFileSaved'), 'success');
         }
 
         function restoreBackupDatabaseFile(event) {
@@ -3053,12 +3317,12 @@
                         if (activeTabName === 'archive') renderArchiveWorkspace();
                         if (activeTabName === 'settings') renderSettingsWorkspace();
                         playBeep('complete');
-                        showToast(`Базу імпортовано (${savedSessions.length} переобліків)!`, 'success');
+                        showToast(t('toastDbImported', { n: savedSessions.length }), 'success');
                     } else {
-                        showToast('Невірний формат файлу бази даних', 'error');
+                        showToast(t('toastDbInvalid'), 'error');
                     }
                 } catch (_) {
-                    showToast('Помилка читання файлу бази даних', 'error');
+                    showToast(t('toastDbReadErr'), 'error');
                 } finally {
                     event.target.value = '';
                 }
@@ -3113,10 +3377,10 @@
             const barcode = cleanBarcodeValue(document.getElementById('newItemBarcode').value);
             const name = document.getElementById('newItemName').value.trim();
             const price = cleanNumberValue(document.getElementById('newItemPrice').value);
-            if (!name) { showToast('Введіть назву товару!', 'warning'); return; }
+            if (!name) { showToast(t('toastEnterItemName'), 'warning'); return; }
             const newItem = {
                 id: 'new_' + Date.now(), barcode, name, expectedQty: 0, scannedQty: 1, reservedQty: 0, price,
-                extraDetails: { 'Джерело': 'Додано під час переобліку (Пересорт)' }
+                extraDetails: { [t('extraSourceKey')]: t('extraSourceVal') }
             };
             inventoryItems.unshift(newItem);
             lastScannedId = newItem.id;
@@ -3147,7 +3411,7 @@
             if (item.barcode) { bcBadge.textContent = `ШК: ${item.barcode}`; bcBadge.classList.remove('hidden'); }
             else bcBadge.classList.add('hidden');
 
-            const fallbackImg = makeOfflinePlaceholderSvg('Немає фото');
+            const fallbackImg = makeOfflinePlaceholderSvg(t('cardNoPhoto'));
             document.getElementById('fullCardPhotoWrap').innerHTML = item.imageUrl
                 ? `<img src="${escapeHtml(item.imageUrl)}" alt="${escapeHtml(item.name)}" onerror="this.onerror=null;this.src='${fallbackImg}';" class="w-full h-full object-contain">`
                 : `<div class="text-center text-dim p-4"><div class="text-3xl mb-1">🖼️</div><div class="text-xs font-medium">${t('cardNoPhoto')}</div></div>`;
@@ -3167,6 +3431,8 @@
                 adjustItemScanned(item.id, 1);
                 document.getElementById('fullCardStockBadge').textContent = t('cardStockBadge', { exp: item.expectedQty, fact: item.scannedQty });
             };
+            const printBtn = document.getElementById('fullCardPrintLabelBtn');
+            if (printBtn) printBtn.onclick = () => openPrintLabelModal(item.id);
             document.getElementById('productFullCardModal').classList.remove('hidden');
         }
         function closeProductFullCard() { document.getElementById('productFullCardModal')?.classList.add('hidden'); }
@@ -3195,6 +3461,217 @@
             setTimeout(() => { toast.style.opacity = '0'; toast.style.transform = 'translateY(6px)'; setTimeout(() => toast.remove(), 280); }, 2800);
         }
 
+
+        // =========================================================================
+        // 10.1 ДРУК ЕТИКЕТКИ / ШТРИХ-КОДУ (100% ОФЛАЙН SVG CODE 128B)
+        // =========================================================================
+        let printLabelItemId = null;
+
+        const CODE128_PATTERNS = [
+            "212222","222122","222221","121223","121322","131222","122213","122312","132212","221213",
+            "221312","231212","112232","122132","122231","113222","123122","123221","223211","221132",
+            "221231","213212","223112","312131","311222","321122","321221","312212","322112","322211",
+            "212123","212321","232121","111323","131123","131321","112313","132113","132311","211313",
+            "231113","231311","112133","112331","132131","113123","113321","133121","313121","211331",
+            "231131","213113","213311","213131","311123","311321","331121","312113","312311","332111",
+            "314111","221411","431111","111224","111422","121124","121421","141122","141221","112214",
+            "112412","122114","122411","142112","142211","241211","221114","413111","241112","134111",
+            "111242","121142","121241","114212","124112","124211","411212","421112","421211","212141",
+            "214121","412121","111143","111341","131141","114113","114311","411113","411311","113141",
+            "114131","311141","411131","211412","211214","211232","2331112"
+        ];
+
+        function generateCode128Svg(text, height = 46) {
+            const clean = String(text || '').replace(/[^\x20-\x7E]/g, '').trim();
+            if (!clean) return '';
+            const codes = [104]; // Start B
+            let checksum = 104;
+            for (let i = 0; i < clean.length; i++) {
+                const c = clean.charCodeAt(i) - 32;
+                codes.push(c);
+                checksum += c * (i + 1);
+            }
+            codes.push(checksum % 103);
+            codes.push(106); // Stop
+
+            let x = 6;
+            let rects = '';
+            codes.forEach(code => {
+                const pat = CODE128_PATTERNS[code];
+                if (!pat) return;
+                for (let j = 0; j < pat.length; j++) {
+                    const w = Number(pat[j]);
+                    if (j % 2 === 0) {
+                        rects += `<rect x="${x}" y="0" width="${w}" height="${height}" fill="#000"/>`;
+                    }
+                    x += w;
+                }
+            });
+            const totalW = x + 6;
+            return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${totalW} ${height}" width="100%" height="${height}" style="max-width:${totalW * 2}px;display:block;margin:0 auto;">${rects}</svg>`;
+        }
+
+        function openPrintLabelModal(itemId) {
+            const item = inventoryItems.find(i => i.id === itemId);
+            if (!item) return;
+            printLabelItemId = itemId;
+            document.getElementById('printLabelModal')?.classList.remove('hidden');
+            renderLabelPreview();
+        }
+
+        function closePrintLabelModal() {
+            document.getElementById('printLabelModal')?.classList.add('hidden');
+        }
+
+        function buildLabelInnerHtml(item, size) {
+            const codeVal = (item.barcode || item.productCodeId || '').trim();
+            const svgHeight = size === '50x30' ? 36 : 48;
+            const barcodeSvg = codeVal ? generateCode128Svg(codeVal, svgHeight) : '';
+            const priceText = `${Number(item.price || 0).toFixed(2)} ${t('currency')}`;
+            const skuLine = item.productCodeId ? `<div style="font-size:10px;color:#475569;font-family:monospace;">${t('printLabelSku')} ${escapeHtml(item.productCodeId)}</div>` : '';
+            const nameFont = size === '50x30' ? '11px' : '13px';
+            const priceFont = size === '50x30' ? '16px' : '20px';
+
+            return `
+                <div style="width:100%;font-weight:800;font-size:${nameFont};line-height:1.2;color:#0f172a;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">${escapeHtml(item.name)}</div>
+                <div style="width:100%;margin:6px 0 4px;">
+                    ${barcodeSvg ? barcodeSvg + `<div style="font-family:monospace;font-size:10px;font-weight:700;letter-spacing:1.5px;margin-top:2px;">${escapeHtml(codeVal)}</div>` : `<div style="font-size:10px;color:#64748b;padding:8px 0;border:1px dashed #cbd5e1;border-radius:4px;">${t('printLabelNoBarcode')}</div>`}
+                </div>
+                <div style="width:100%;display:flex;align-items:baseline;justify-content:space-between;gap:6px;border-top:1px solid #cbd5e1;padding-top:4px;">
+                    ${skuLine || '<span></span>'}
+                    <div style="font-size:${priceFont};font-weight:900;color:#0f172a;">${priceText}</div>
+                </div>
+            `;
+        }
+
+        function renderLabelPreview() {
+            const item = inventoryItems.find(i => i.id === printLabelItemId);
+            const card = document.getElementById('labelPreviewCard');
+            const size = document.getElementById('printLabelSizeSelect')?.value || '58x40';
+            if (!item || !card) return;
+            card.style.width = size === '50x30' ? '210px' : '246px';
+            card.style.minHeight = size === '50x30' ? '126px' : '164px';
+            card.innerHTML = buildLabelInnerHtml(item, size);
+        }
+
+        function executePrintLabel() {
+            const item = inventoryItems.find(i => i.id === printLabelItemId);
+            if (!item) return;
+            const size = document.getElementById('printLabelSizeSelect')?.value || '58x40';
+            const pageCss = size === '58x40'
+                ? '@page { size: 58mm 40mm; margin: 2mm; } body { width: 54mm; }'
+                : size === '50x30'
+                    ? '@page { size: 50mm 30mm; margin: 2mm; } body { width: 46mm; }'
+                    : '@page { size: A4; margin: 12mm; } body { width: 65mm; border: 1px dashed #94a3b8; padding: 3mm; }';
+
+            const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${escapeHtml(item.name)}</title><style>${pageCss} *{box-sizing:border-box;} body{margin:0;font-family:Inter,Segoe UI,Arial,sans-serif;text-align:center;display:flex;flex-direction:column;justify-content:space-between;}</style></head><body>${buildLabelInnerHtml(item, size)}</body></html>`;
+            const frame = document.createElement('iframe');
+            frame.style.position = 'fixed';
+            frame.style.right = '0';
+            frame.style.bottom = '0';
+            frame.style.width = '0';
+            frame.style.height = '0';
+            frame.style.border = '0';
+            document.body.appendChild(frame);
+            const doc = frame.contentWindow.document;
+            doc.open();
+            doc.write(html);
+            doc.close();
+            setTimeout(() => {
+                frame.contentWindow.focus();
+                frame.contentWindow.print();
+                setTimeout(() => frame.remove(), 1500);
+            }, 120);
+        }
+
+        // =========================================================================
+        // 10.2 АВТООНОВЛЕННЯ ТА ГАРЯЧІ КЛАВІШІ
+        // =========================================================================
+        let lastUpdaterState = { status: 'idle', version: '', percent: 0 };
+
+        function renderUpdaterStatusUI(payload = lastUpdaterState) {
+            lastUpdaterState = payload || lastUpdaterState;
+            const txt = document.getElementById('updaterStatusText');
+            const dlBtn = document.getElementById('downloadUpdateBtn');
+            const instBtn = document.getElementById('installUpdateBtn');
+            if (!txt) return;
+
+            dlBtn?.classList.add('hidden');
+            instBtn?.classList.add('hidden');
+
+            switch (lastUpdaterState.status) {
+                case 'checking':
+                    txt.textContent = t('updStatusChecking');
+                    break;
+                case 'available':
+                    txt.textContent = t('updStatusAvailable', { v: lastUpdaterState.version });
+                    dlBtn?.classList.remove('hidden');
+                    break;
+                case 'downloading':
+                    txt.textContent = t('updStatusDownloading', { p: lastUpdaterState.percent || 0 });
+                    break;
+                case 'downloaded':
+                    txt.textContent = t('updStatusDownloaded', { v: lastUpdaterState.version });
+                    instBtn?.classList.remove('hidden');
+                    break;
+                case 'up-to-date':
+                    txt.textContent = t('updStatusUpToDate', { v: lastUpdaterState.version || '1.0.0' });
+                    break;
+                case 'dev-mode':
+                    txt.textContent = t('updStatusDev', { v: lastUpdaterState.version || '1.0.0' });
+                    break;
+                case 'browser':
+                    txt.textContent = t('updStatusBrowser');
+                    break;
+                case 'error':
+                    txt.textContent = t('updStatusError');
+                    break;
+                default:
+                    txt.textContent = t('updStatusIdle');
+            }
+        }
+
+        async function checkUpdatesManually() {
+            if (!isDesktopApp || !window.desktopAPI.checkForUpdates) {
+                renderUpdaterStatusUI({ status: 'browser' });
+                return;
+            }
+            renderUpdaterStatusUI({ status: 'checking' });
+            const res = await window.desktopAPI.checkForUpdates();
+            if (res && res.status === 'dev-mode') {
+                renderUpdaterStatusUI({ status: 'dev-mode', version: res.version });
+            } else if (res && res.ok === false) {
+                renderUpdaterStatusUI({ status: 'error' });
+            }
+        }
+
+        async function downloadAvailableUpdate() {
+            if (isDesktopApp && window.desktopAPI.downloadUpdate) {
+                renderUpdaterStatusUI({ status: 'downloading', percent: 0 });
+                await window.desktopAPI.downloadUpdate();
+            }
+        }
+
+        async function installDownloadedUpdate() {
+            if (isDesktopApp && window.desktopAPI.installUpdate) {
+                await saveState(true);
+                await window.desktopAPI.installUpdate();
+            }
+        }
+
+        async function handleSaveHotkey() {
+            if (inventoryItems.length > 0) {
+                saveCurrentInventorySnapshot();
+            } else {
+                await saveState(true);
+                showToast(t('toastSaved'), 'success');
+            }
+        }
+
+        function handleExportHotkey() {
+            exportResultsToExcel();
+        }
+
         // =========================================================================
         // 11. ІНІЦІАЛІЗАЦІЯ
         // =========================================================================
@@ -3207,12 +3684,30 @@
             updateDesktopStorageBanner();
 
             if (isDesktopApp) {
+                if (window.desktopAPI.getAppVersion) {
+                    window.desktopAPI.getAppVersion().then(ver => {
+                        const badge = document.getElementById('appVersionBadge');
+                        if (badge && ver) badge.textContent = `v${ver}`;
+                    }).catch(() => {});
+                }
+                if (window.desktopAPI.onUpdateStatus) {
+                    window.desktopAPI.onUpdateStatus((payload) => {
+                        renderUpdaterStatusUI(payload);
+                        if (payload?.status === 'available') {
+                            showToast(t('updStatusAvailable', { v: payload.version }), 'info');
+                        } else if (payload?.status === 'downloaded') {
+                            showToast(t('updStatusDownloaded', { v: payload.version }), 'success');
+                        }
+                    });
+                }
                 window.desktopAPI.onHotkeyScanner(() => openBlindScannerMode());
-                window.desktopAPI.onHotkeySave(async () => {
-                    await saveState(true);
-                    showToast(t('toastSaved'), 'success');
-                });
+                window.desktopAPI.onHotkeySave(() => handleSaveHotkey());
+                if (window.desktopAPI.onHotkeyExport) {
+                    window.desktopAPI.onHotkeyExport(() => handleExportHotkey());
+                }
                 window.addEventListener('beforeunload', () => SafeStorage.flushDesktopSave(true));
+            } else {
+                renderUpdaterStatusUI({ status: 'browser' });
             }
 
             document.getElementById('scannerInput')?.addEventListener('keydown', (e) => {
@@ -3242,10 +3737,13 @@
                     closeConfirmClearModal();
                     closeProductFullCard();
                     closeColumnMapper();
+                    closePrintLabelModal();
                 } else if (!isDesktopApp && e.key === 'F2') {
                     e.preventDefault(); openBlindScannerMode();
                 } else if (!isDesktopApp && (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
-                    e.preventDefault(); saveState(true); showToast('💾 Дані збережено!', 'success');
+                    e.preventDefault(); handleSaveHotkey();
+                } else if (!isDesktopApp && (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'e') {
+                    e.preventDefault(); handleExportHotkey();
                 }
             });
         });

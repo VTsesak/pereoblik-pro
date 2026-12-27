@@ -2,6 +2,15 @@ const { app, BrowserWindow, ipcMain, Menu, screen, shell, dialog, nativeTheme } 
 const path = require('path');
 const fs = require('fs');
 
+let autoUpdater = null;
+try {
+    ({ autoUpdater } = require('electron-updater'));
+    autoUpdater.autoDownload = false;
+    autoUpdater.autoInstallOnAppQuit = true;
+} catch (err) {
+    console.warn('electron-updater unavailable:', err.message);
+}
+
 // Назва теки даних: %APPDATA%\PereoblikPro\
 app.setName('PereoblikPro');
 
@@ -229,9 +238,11 @@ function createWindow() {
 
     mainWindow.loadFile(path.join(__dirname, 'app', 'inventory_app.html'));
 
-    mainWindow.on('page-title-updated', (e) => {
-        e.preventDefault();
-        mainWindow.setTitle('Переоблік PRO');
+    mainWindow.on('page-title-updated', (e, title) => {
+        if (!title) {
+            e.preventDefault();
+            mainWindow.setTitle('Pereoblik PRO');
+        }
     });
 
     mainWindow.once('ready-to-show', () => {
@@ -241,7 +252,7 @@ function createWindow() {
         mainWindow.show();
     });
 
-    // Гарячі клавіші всередині вікна (F11 — повний екран, F2 — сканер, Ctrl+S — зберегти)
+    // Гарячі клавіші всередині вікна (F11 — повний екран, F2 — сканер, Ctrl+S — пауза/зберегти, Ctrl+E — експорт Excel)
     mainWindow.webContents.on('before-input-event', (event, input) => {
         if (input.type !== 'keyDown') return;
 
@@ -254,6 +265,9 @@ function createWindow() {
         } else if ((input.control || input.meta) && input.key.toLowerCase() === 's') {
             event.preventDefault();
             mainWindow.webContents.send('hotkey:save');
+        } else if ((input.control || input.meta) && input.key.toLowerCase() === 'e') {
+            event.preventDefault();
+            mainWindow.webContents.send('hotkey:export');
         }
     });
 
@@ -372,6 +386,84 @@ ipcMain.handle('dialog:saveJsonBackup', async (_event, { defaultName, content })
     return { ok: true, filePath: res.filePath };
 });
 
+// =========================================================================
+// АВТООНОВЛЕННЯ (GitHub Releases via electron-updater)
+// =========================================================================
+function sendUpdateStatus(payload) {
+    if (mainWindow && !mainWindow.isDestroyed()) {
+        mainWindow.webContents.send('updater:status', payload);
+    }
+}
+
+function setupAutoUpdater() {
+    if (!autoUpdater) return;
+    autoUpdater.on('checking-for-update', () => {
+        sendUpdateStatus({ status: 'checking' });
+    });
+    autoUpdater.on('update-available', (info) => {
+        sendUpdateStatus({
+            status: 'available',
+            version: info?.version || '',
+            releaseDate: info?.releaseDate || ''
+        });
+    });
+    autoUpdater.on('update-not-available', () => {
+        sendUpdateStatus({ status: 'up-to-date', version: app.getVersion() });
+    });
+    autoUpdater.on('download-progress', (progress) => {
+        sendUpdateStatus({
+            status: 'downloading',
+            percent: Math.round(progress?.percent || 0)
+        });
+    });
+    autoUpdater.on('update-downloaded', (info) => {
+        sendUpdateStatus({
+            status: 'downloaded',
+            version: info?.version || ''
+        });
+    });
+    autoUpdater.on('error', (err) => {
+        sendUpdateStatus({
+            status: 'error',
+            message: err?.message || 'Update check failed'
+        });
+    });
+}
+
+ipcMain.handle('app:getVersion', async () => app.getVersion());
+
+ipcMain.handle('updater:check', async () => {
+    if (!autoUpdater) {
+        return { ok: false, status: 'unavailable' };
+    }
+    if (!app.isPackaged) {
+        // У dev-режимі electron-updater не має app-update.yml, тому акуратно повідомляємо
+        return { ok: true, status: 'dev-mode', version: app.getVersion() };
+    }
+    try {
+        const res = await autoUpdater.checkForUpdates();
+        return { ok: true, version: res?.updateInfo?.version || app.getVersion() };
+    } catch (err) {
+        return { ok: false, status: 'error', message: err?.message || 'Offline or network error' };
+    }
+});
+
+ipcMain.handle('updater:download', async () => {
+    if (!autoUpdater || !app.isPackaged) return { ok: false };
+    try {
+        await autoUpdater.downloadUpdate();
+        return { ok: true };
+    } catch (err) {
+        return { ok: false, message: err?.message || 'Download failed' };
+    }
+});
+
+ipcMain.handle('updater:install', async () => {
+    if (!autoUpdater || !app.isPackaged) return { ok: false };
+    setImmediate(() => autoUpdater.quitAndInstall(false, true));
+    return { ok: true };
+});
+
 app.on('second-instance', () => {
     if (mainWindow) {
         if (mainWindow.isMinimized()) mainWindow.restore();
@@ -383,7 +475,15 @@ app.whenReady().then(() => {
     ensureDir(getPaths().userData);
     ensureDir(getPaths().backupsDir);
     createAutoBackup(false);
+    setupAutoUpdater();
     createWindow();
+
+    // Автоматична тиха перевірка оновлень лише у зібраній версії
+    if (autoUpdater && app.isPackaged) {
+        setTimeout(() => {
+            autoUpdater.checkForUpdates().catch(() => {});
+        }, 4000);
+    }
 });
 
 app.on('window-all-closed', () => {

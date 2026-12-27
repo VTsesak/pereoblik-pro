@@ -1,14 +1,13 @@
 {
   "name": "pereoblik-pro-desktop",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Переоблік PRO — локальний настільний застосунок для швидкої інвентаризації",
   "main": "main.js",
   "author": "Переоблік PRO",
   "scripts": {
     "start": "electron .",
-    "build": "electron-builder --win nsis portable",
-    "build:nsis": "electron-builder --win nsis",
-    "build:portable": "electron-builder --win portable"
+    "build": "electron-builder --win nsis",
+    "build:nsis": "electron-builder --win nsis"
   },
   "build": {
     "appId": "com.pereoblik.pro",
@@ -25,8 +24,7 @@
     ],
     "win": {
       "target": [
-        "nsis",
-        "portable"
+        "nsis"
       ],
       "icon": "build/icon.ico"
     },
@@ -41,12 +39,19 @@
       "uninstallerIcon": "build/icon.ico",
       "installerHeaderIcon": "build/icon.ico"
     },
-    "portable": {
-      "artifactName": "Pereoblik-PRO-Portable-${version}.${ext}"
-    }
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "VTsesak",
+        "repo": "pereoblik-pro"
+      }
+    ]
   },
   "devDependencies": {
     "electron": "^45.8.2",
     "electron-builder": "^26.18.0"
+  },
+  "dependencies": {
+    "electron-updater": "^6.8.11"
   }
 }
