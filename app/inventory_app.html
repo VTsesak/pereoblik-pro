@@ -1,0 +1,3254 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Переоблік PRO</title>
+    <!-- 100% локальні офлайн-бібліотеки -->
+    <script src="./vendor/tailwindcss.js"></script>
+    <script src="./vendor/xlsx.full.min.js"></script>
+    <script src="./vendor/jszip.min.js"></script>
+    <link href="./vendor/inter.css" rel="stylesheet">
+    <style>
+        :root {
+            --bg-gradient: radial-gradient(circle at 12% 8%, rgba(59, 130, 246, 0.14), transparent 38%),
+                           radial-gradient(circle at 88% 12%, rgba(99, 102, 241, 0.14), transparent 36%),
+                           radial-gradient(circle at 50% 95%, rgba(16, 185, 129, 0.08), transparent 40%),
+                           linear-gradient(135deg, #f1f5f9 0%, #eef2ff 50%, #f8fafc 100%);
+            --surface: rgba(255, 255, 255, 0.78);
+            --surface-strong: rgba(255, 255, 255, 0.92);
+            --surface-muted: rgba(241, 245, 249, 0.85);
+            --border: rgba(203, 213, 225, 0.65);
+            --text-primary: #0f172a;
+            --text-secondary: #475569;
+            --text-muted: #64748b;
+            --table-head: rgba(241, 245, 249, 0.92);
+            --shadow-glass: 0 8px 30px -12px rgba(15, 23, 42, 0.12), 0 1px 0 rgba(255, 255, 255, 0.8) inset;
+            --input-bg: rgba(248, 250, 252, 0.9);
+            --row-shortage: rgba(255, 241, 242, 0.72);
+            --row-shortage-hover: rgba(254, 226, 226, 0.78);
+            --row-matched: rgba(236, 253, 245, 0.82);
+            --row-matched-hover: rgba(209, 250, 229, 0.82);
+            --row-overstock: rgba(250, 245, 255, 0.82);
+            --row-overstock-hover: rgba(243, 232, 255, 0.84);
+            --scroll-track: rgba(241, 245, 249, 0.6);
+            --scroll-thumb: #cbd5e1;
+        }
+
+        html.dark {
+            --bg-gradient: radial-gradient(circle at 12% 8%, rgba(37, 99, 235, 0.22), transparent 40%),
+                           radial-gradient(circle at 88% 12%, rgba(99, 102, 241, 0.20), transparent 38%),
+                           radial-gradient(circle at 50% 95%, rgba(16, 185, 129, 0.10), transparent 42%),
+                           linear-gradient(135deg, #020617 0%, #0f172a 55%, #0b1120 100%);
+            --surface: rgba(15, 23, 42, 0.72);
+            --surface-strong: rgba(30, 41, 59, 0.86);
+            --surface-muted: rgba(30, 41, 59, 0.65);
+            --border: rgba(148, 163, 184, 0.20);
+            --text-primary: #f8fafc;
+            --text-secondary: #cbd5e1;
+            --text-muted: #94a3b8;
+            --table-head: rgba(30, 41, 59, 0.92);
+            --shadow-glass: 0 12px 36px -14px rgba(0, 0, 0, 0.55), 0 1px 0 rgba(255, 255, 255, 0.06) inset;
+            --input-bg: rgba(15, 23, 42, 0.82);
+            --row-shortage: rgba(136, 19, 55, 0.22);
+            --row-shortage-hover: rgba(136, 19, 55, 0.34);
+            --row-matched: rgba(6, 78, 59, 0.28);
+            --row-matched-hover: rgba(6, 78, 59, 0.40);
+            --row-overstock: rgba(88, 28, 135, 0.28);
+            --row-overstock-hover: rgba(88, 28, 135, 0.40);
+            --scroll-track: rgba(15, 23, 42, 0.5);
+            --scroll-thumb: #334155;
+        }
+
+        html, body {
+            font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+            color: var(--text-primary);
+            background: var(--bg-gradient);
+            background-attachment: fixed;
+            min-height: 100vh;
+            transition: background 0.3s ease, color 0.2s ease;
+        }
+
+        /* Glassmorphism */
+        .glass {
+            background: var(--surface);
+            backdrop-filter: blur(18px) saturate(140%);
+            -webkit-backdrop-filter: blur(18px) saturate(140%);
+            border: 1px solid var(--border);
+            box-shadow: var(--shadow-glass);
+        }
+        .glass-strong {
+            background: var(--surface-strong);
+            backdrop-filter: blur(22px) saturate(150%);
+            -webkit-backdrop-filter: blur(22px) saturate(150%);
+            border: 1px solid var(--border);
+            box-shadow: var(--shadow-glass);
+        }
+        .glass-input {
+            background: var(--input-bg);
+            border: 1px solid var(--border);
+            color: var(--text-primary);
+        }
+        .glass-input::placeholder { color: var(--text-muted); }
+
+        .text-main { color: var(--text-primary); }
+        .text-sub { color: var(--text-secondary); }
+        .text-dim { color: var(--text-muted); }
+        .border-theme { border-color: var(--border); }
+        .bg-muted-theme { background: var(--surface-muted); }
+        .bg-thead-theme { background: var(--table-head); }
+
+        /* Рядки статусів (адаптивні для Light/Dark) */
+        .row-shortage { background: var(--row-shortage); }
+        .row-shortage:hover { background: var(--row-shortage-hover); }
+        .row-matched { background: var(--row-matched); }
+        .row-matched:hover { background: var(--row-matched-hover); }
+        .row-overstock { background: var(--row-overstock); }
+        .row-overstock:hover { background: var(--row-overstock-hover); }
+
+        /* Статична верхня шапка: суворі незмінні зони */
+        .app-header-grid {
+            display: grid;
+            grid-template-columns: 230px 1fr 290px;
+            align-items: center;
+            gap: 1rem;
+        }
+        @media (max-width: 1024px) {
+            .app-header-grid {
+                grid-template-columns: 1fr;
+                justify-items: center;
+            }
+        }
+
+        /* Плавний перехід вкладок (fade + slide) */
+        @keyframes tabEnter {
+            from { opacity: 0; transform: translateY(10px) scale(0.996); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+        .tab-panel {
+            animation: tabEnter 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        /* Підсвічування щойно відсканованого рядка */
+        @keyframes pulseRowBlue {
+            0% { box-shadow: inset 0 0 0 2px rgba(59, 130, 246, 0.85), 0 0 18px rgba(59, 130, 246, 0.35); }
+            100% { box-shadow: none; }
+        }
+        @keyframes pulseRowGreen {
+            0% { box-shadow: inset 0 0 0 2px rgba(16, 185, 129, 0.9), 0 0 22px rgba(16, 185, 129, 0.45); }
+            100% { box-shadow: none; }
+        }
+        @keyframes pulseRowPurple {
+            0% { box-shadow: inset 0 0 0 2px rgba(168, 85, 247, 0.9), 0 0 22px rgba(168, 85, 247, 0.45); }
+            100% { box-shadow: none; }
+        }
+        .just-scanned-shortage { animation: pulseRowBlue 0.85s ease-out; }
+        .just-scanned-matched { animation: pulseRowGreen 0.95s ease-out; }
+        .just-scanned-overstock { animation: pulseRowPurple 0.95s ease-out; }
+
+        /* Спалах-рамка для повноекранного/робочого сканера */
+        @keyframes numPop {
+            0% { transform: scale(1); }
+            45% { transform: scale(1.16); }
+            100% { transform: scale(1); }
+        }
+        .num-pop { animation: numPop 0.32s cubic-bezier(0.34, 1.56, 0.64, 1); }
+
+        /* Анімований shimmer прогрес-бар */
+        @keyframes shimmer {
+            0% { background-position: -200% 0; }
+            100% { background-position: 200% 0; }
+        }
+        .progress-shimmer {
+            background: linear-gradient(90deg, #2563eb 0%, #6366f1 30%, #10b981 55%, #34d399 70%, #2563eb 100%);
+            background-size: 200% 100%;
+            animation: shimmer 3.5s linear infinite;
+            transition: width 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        /* Живий спалах екрану при скануванні */
+        #scanFlashOverlay {
+            pointer-events: none;
+            position: fixed;
+            inset: 0;
+            z-index: 60;
+            opacity: 0;
+            transition: opacity 0.25s ease-out;
+        }
+        #scanFlashOverlay.flash-shortage { box-shadow: inset 0 0 80px rgba(59, 130, 246, 0.45); opacity: 1; }
+        #scanFlashOverlay.flash-matched { box-shadow: inset 0 0 110px rgba(16, 185, 129, 0.55); opacity: 1; }
+        #scanFlashOverlay.flash-overstock { box-shadow: inset 0 0 100px rgba(168, 85, 247, 0.52); opacity: 1; }
+        #scanFlashOverlay.flash-error { box-shadow: inset 0 0 110px rgba(244, 63, 94, 0.58); opacity: 1; }
+
+        /* Мікровзаємодії */
+        .btn-interactive {
+            transition: transform 0.14s ease, box-shadow 0.18s ease, background-color 0.18s ease, opacity 0.18s ease;
+        }
+        .btn-interactive:hover:not(:disabled) { transform: translateY(-1px); }
+        .btn-interactive:active:not(:disabled) { transform: translateY(0) scale(0.98); }
+
+        .stat-card-active {
+            outline: 2px solid rgba(59, 130, 246, 0.75);
+            outline-offset: -1px;
+        }
+
+        /* Скролбар */
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: var(--scroll-track); }
+        ::-webkit-scrollbar-thumb { background: var(--scroll-thumb); border-radius: 9999px; }
+        ::-webkit-scrollbar-thumb:hover { background: #64748b; }
+
+        /* Сумісність утиліт Tailwind v4 із v3.4 */
+        .shadow-xs { box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05); }
+        .shadow-2xs { box-shadow: 0 1px rgb(0 0 0 / 0.04); }
+        .backdrop-blur-xs { backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); }
+    </style>
+</head>
+<body class="flex flex-col antialiased selection:bg-blue-500/30">
+
+    <!-- Живий світловий спалах по краях вікна при скануванні -->
+    <div id="scanFlashOverlay"></div>
+
+    <!-- Бічна кнопка швидкого виклику режиму сканування (F2) -->
+    <button type="button" onclick="openBlindScannerMode()" class="btn-interactive fixed right-0 top-1/2 -translate-y-1/2 z-40 bg-gradient-to-b from-blue-600 via-indigo-600 to-violet-700 hover:from-blue-500 hover:to-violet-600 text-white px-2.5 py-4 rounded-l-2xl shadow-xl border border-r-0 border-white/25 flex flex-col items-center gap-2 cursor-pointer" data-i18n-title="sideScannerTitle" title="Відкрити повноекранний режим сканера (F2)">
+        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z" />
+        </svg>
+        <span class="text-[10px] font-extrabold tracking-widest uppercase" data-i18n="sideScannerLabel" style="writing-mode: vertical-rl; transform: rotate(180deg);">Сканер · F2</span>
+    </button>
+
+    <!-- ===================================================================== -->
+    <!-- СТАТИЧНА ВЕРХНЯ ШАПКА (ЖОДНИХ СТРИБКІВ МІЖ ВКЛАДКАМИ)                 -->
+    <!-- ===================================================================== -->
+    <header class="sticky top-0 z-30 glass-strong border-x-0 border-t-0">
+        <div class="max-w-[1400px] mx-auto px-4 sm:px-6 py-2.5 app-header-grid">
+            <!-- Ліва зона (фіксована ширина): Логотип -->
+            <div class="flex items-center gap-3 justify-self-start min-w-0">
+                <div class="w-10 h-10 shrink-0 rounded-xl bg-gradient-to-br from-blue-600 via-indigo-600 to-violet-600 text-white flex items-center justify-center shadow-lg shadow-blue-600/25 border border-white/20">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
+                    </svg>
+                </div>
+                <div class="min-w-0">
+                    <div class="flex items-center gap-1.5">
+                        <h1 data-i18n="appName" class="text-base font-extrabold text-main tracking-tight leading-tight">Переоблік PRO</h1>
+                        <span class="px-1.5 py-0.5 rounded-md bg-gradient-to-r from-blue-600/15 to-indigo-600/15 text-blue-600 dark:text-blue-400 text-[9px] font-black uppercase tracking-wider">2026</span>
+                    </div>
+                    <p id="activeSessionSubtitle" class="text-[11px] text-dim font-medium truncate">Система швидкої інвентаризації</p>
+                </div>
+            </div>
+
+            <!-- Центральна зона (незмінне положення): 4 вкладки -->
+            <nav class="flex items-center bg-muted-theme p-1 rounded-2xl border border-theme gap-1 shrink-0" aria-label="Головне меню">
+                <button type="button" id="tabInventoryBtn" onclick="switchAppModule('inventory')" class="btn-interactive px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap cursor-pointer flex items-center gap-1.5">
+                    <span>📋</span><span data-i18n="tabInventory">Переоблік</span>
+                </button>
+                <button type="button" id="tabStatsBtn" onclick="switchAppModule('stats')" class="btn-interactive px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap cursor-pointer flex items-center gap-1.5">
+                    <span>📊</span><span data-i18n="tabStats">Статистика</span>
+                </button>
+                <button type="button" id="tabArchiveBtn" onclick="switchAppModule('archive')" class="btn-interactive px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap cursor-pointer flex items-center gap-1.5">
+                    <span>🗂️</span><span data-i18n="tabArchive">Архів і Пауза</span>
+                    <span id="pausedBadgeCount" class="hidden px-1.5 py-0.2 bg-amber-500/20 text-amber-600 dark:text-amber-300 border border-amber-500/30 rounded-full text-[10px] font-extrabold">0</span>
+                </button>
+                <button type="button" id="tabSettingsBtn" onclick="switchAppModule('settings')" class="btn-interactive px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap cursor-pointer flex items-center gap-1.5">
+                    <span>⚙️</span><span data-i18n="tabSettings">Налаштування</span>
+                </button>
+            </nav>
+
+            <!-- Права зона (фіксована ширина): Індикатор сканера + швидка тема -->
+            <div class="flex items-center gap-2 justify-self-end">
+                <div class="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-muted-theme border border-theme text-[11px] font-bold text-sub" data-i18n-title="headerStatusTitle" title="Індикатор готовності сканера та локальної бази">
+                    <span class="relative flex h-2.5 w-2.5">
+                        <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                        <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500"></span>
+                    </span>
+                    <span id="headerStatusLabel">Офлайн-база</span>
+                </div>
+                <button type="button" id="quickLangBtn" onclick="toggleLanguage()" class="btn-interactive h-9 px-2.5 rounded-xl bg-muted-theme hover:bg-blue-500/15 border border-theme flex items-center justify-center text-[11px] font-extrabold text-main cursor-pointer shrink-0" title="Змінити мову / Switch language">
+                    <span id="quickLangLabel">🇺🇦 UA</span>
+                </button>
+                <button type="button" id="quickThemeBtn" onclick="cycleTheme()" class="btn-interactive w-9 h-9 rounded-xl bg-muted-theme hover:bg-blue-500/15 border border-theme flex items-center justify-center text-sm cursor-pointer" data-i18n-title="quickThemeTitle" title="Змінити тему (Світла / Темна / Системна)">
+                    <span id="quickThemeIcon">☀️</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Контейнер спливаючих сповіщень (Toast) -->
+    <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+    <!-- ===================================================================== -->
+    <!-- ВКЛАДКА 1: РОБОЧИЙ СТІЛ ПЕРЕОБЛІКУ                                    -->
+    <!-- ===================================================================== -->
+    <main id="inventoryMainWorkspace" class="tab-panel flex-1 max-w-[1400px] w-full mx-auto px-4 sm:px-6 py-5 flex flex-col gap-4">
+
+        <!-- Власна панель дій переобліку (тепер НЕ рухає верхнє меню!) -->
+        <section class="glass rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-2.5 min-w-0">
+                <span class="px-2.5 py-1 rounded-lg bg-blue-500/12 border border-blue-500/20 text-blue-600 dark:text-blue-400 text-[11px] font-extrabold uppercase data-i18n="activeBadge" tracking-wider shrink-0">Активний переоблік</span>
+                <span id="toolbarFileLabel" class="text-xs sm:text-sm font-semibold text-sub truncate">Завантажте Excel, CSV, TSV, TXT або Word (.docx)</span>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+                <label class="btn-interactive cursor-pointer bg-gradient-to-r from-blue-600 via-indigo-600 to-violet-600 hover:from-blue-500 hover:to-violet-500 text-white px-4 py-2 rounded-xl shadow-md shadow-indigo-600/25 text-xs sm:text-sm font-bold flex items-center gap-1.5">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+                    </svg>
+                    <span data-i18n="btnUploadFile">Завантажити файл</span>
+                    <input type="file" id="fileInput" accept=".xlsx,.xls,.csv,.tsv,.txt,.docx" onchange="handleFileUpload(event)" class="hidden">
+                </label>
+
+                <button type="button" id="pauseInventoryBtn" disabled onclick="pauseCurrentInventory()" class="btn-interactive bg-amber-500 hover:bg-amber-400 disabled:opacity-40 disabled:cursor-not-allowed text-white px-3.5 py-2 rounded-xl shadow-sm text-xs sm:text-sm font-bold flex items-center gap-1.5 cursor-pointer" data-i18n-title="btnPauseTitle" title="Зберегти переоблік на паузу">
+                    <span data-i18n="btnPause">⏸ Пауза</span>
+                </button>
+
+                <button type="button" id="finishInventoryBtn" disabled onclick="completeAndArchiveInventory()" class="btn-interactive bg-indigo-600 hover:bg-indigo-500 disabled:opacity-40 disabled:cursor-not-allowed text-white px-3.5 py-2 rounded-xl shadow-sm text-xs sm:text-sm font-bold flex items-center gap-1.5 cursor-pointer" data-i18n-title="btnFinishTitle" title="Завершити та перенести в архів">
+                    <span data-i18n="btnFinish">✅ В архів</span>
+                </button>
+
+                <button type="button" id="exportBtn" disabled onclick="exportResultsToExcel()" class="btn-interactive bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 disabled:cursor-not-allowed text-white px-3.5 py-2 rounded-xl shadow-sm text-xs sm:text-sm font-bold flex items-center gap-1.5 cursor-pointer">
+                    <span>📥 Excel</span>
+                </button>
+
+                <button type="button" id="clearBtn" disabled onclick="requestClearInventory()" class="btn-interactive bg-rose-500/10 hover:bg-rose-500/20 disabled:opacity-35 disabled:cursor-not-allowed text-rose-600 dark:text-rose-400 border border-rose-500/30 px-3 py-2 rounded-xl text-xs sm:text-sm font-bold cursor-pointer" data-i18n-title="btnClearTitle" title="Очистити список">
+                    🗑️
+                </button>
+            </div>
+        </section>
+
+        <!-- Картки статистики та анімований прогрес-бар -->
+        <section class="grid grid-cols-2 lg:grid-cols-5 gap-3 sm:gap-4">
+            <div class="col-span-2 lg:col-span-1 glass p-4 rounded-2xl flex flex-col justify-between">
+                <div class="flex items-center justify-between">
+                    <span data-i18n="statProgress" class="text-xs font-bold text-dim uppercase tracking-wider">Прогрес</span>
+                    <span id="statProgressPercent" class="text-sm font-black bg-gradient-to-r from-blue-600 to-emerald-500 bg-clip-text text-transparent">0%</span>
+                </div>
+                <div class="w-full h-3 bg-muted-theme rounded-full overflow-hidden my-2.5 border border-theme">
+                    <div id="statProgressBar" class="h-full rounded-full progress-shimmer" style="width: 0%"></div>
+                </div>
+                <div id="statUnitsSummary" class="text-[11px] text-dim font-semibold">Відпікано: 0 з 0 од.</div>
+            </div>
+
+            <button type="button" id="filterCardAll" onclick="setFilter('all')" class="btn-interactive glass p-4 rounded-2xl text-left cursor-pointer stat-card-active">
+                <div data-i18n="statTotalLabel" class="text-xs font-bold text-dim">Всього позицій</div>
+                <div id="statTotal" class="text-2xl sm:text-3xl font-black text-main mt-1 tabular-nums">0</div>
+                <div data-i18n="statTotalHint" class="text-[11px] text-dim mt-0.5">Показати всі</div>
+            </button>
+
+            <button type="button" id="filterCardMatched" onclick="setFilter('matched')" class="btn-interactive glass p-4 rounded-2xl text-left cursor-pointer border-emerald-500/30 hover:border-emerald-500/60">
+                <div data-i18n="statMatchedLabel" class="text-xs font-bold text-emerald-600 dark:text-emerald-400">Зійшлося (0)</div>
+                <div id="statMatched" class="text-2xl sm:text-3xl font-black text-emerald-600 dark:text-emerald-400 mt-1 tabular-nums">0</div>
+                <div data-i18n="statMatchedHint" class="text-[11px] text-emerald-600/80 dark:text-emerald-400/80 mt-0.5">Готові позиції</div>
+            </button>
+
+            <button type="button" id="filterCardShortage" onclick="setFilter('shortage')" class="btn-interactive glass p-4 rounded-2xl text-left cursor-pointer border-rose-500/30 hover:border-rose-500/60">
+                <div data-i18n="statShortageLabel" class="text-xs font-bold text-rose-600 dark:text-rose-400">Недостача (−)</div>
+                <div id="statShortage" class="text-2xl sm:text-3xl font-black text-rose-600 dark:text-rose-400 mt-1 tabular-nums">0</div>
+                <div data-i18n="statShortageHint" class="text-[11px] text-rose-600/80 dark:text-rose-400/80 mt-0.5">Ще не пропікано</div>
+            </button>
+
+            <button type="button" id="filterCardOverstock" onclick="setFilter('overstock')" class="btn-interactive glass p-4 rounded-2xl text-left cursor-pointer border-purple-500/30 hover:border-purple-500/60">
+                <div data-i18n="statOverstockLabel" class="text-xs font-bold text-purple-600 dark:text-purple-400">Пересорт (+)</div>
+                <div id="statOverstock" class="text-2xl sm:text-3xl font-black text-purple-600 dark:text-purple-400 mt-1 tabular-nums">0</div>
+                <div data-i18n="statOverstockHint" class="text-[11px] text-purple-600/80 dark:text-purple-400/80 mt-0.5">Більше ніж по базі</div>
+            </button>
+        </section>
+
+        <!-- Сканер та розумний пошук -->
+        <section class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <div class="glass p-4 rounded-2xl border-blue-500/30 flex flex-col gap-2">
+                <div class="flex items-center justify-between">
+                    <label for="scannerInput" class="text-xs font-extrabold uppercase tracking-wider text-blue-600 dark:text-blue-400 flex items-center gap-2">
+                        <span class="relative flex h-2 w-2">
+                            <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-blue-400 opacity-80"></span>
+                            <span class="relative inline-flex rounded-full h-2 w-2 bg-blue-600"></span>
+                        </span>
+                        <span data-i18n="scannerLabel">Сканер штрих-коду (1 пік = +1 шт.)</span>
+                    </label>
+                    <button type="button" onclick="openBlindScannerMode()" class="text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer">
+                        <span data-i18n="openFullscreen">На весь екран (F2) ↗</span>
+                    </button>
+                </div>
+                <div class="flex gap-2">
+                    <input type="text" id="scannerInput" autocomplete="off" data-i18n-placeholder="scannerPlaceholder" placeholder="Наведіть сканер або введіть штрих-код і натисніть Enter..." class="glass-input flex-1 px-4 py-3 rounded-xl focus:border-blue-500 focus:ring-2 focus:ring-blue-500/25 outline-none font-mono text-base transition">
+                    <button type="button" onclick="triggerManualBarcodeSubmit()" class="btn-interactive px-5 py-3 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 text-white font-bold text-sm shadow-md shadow-blue-600/20 cursor-pointer">
+                        <span data-i18n="btnBeep">Пік</span>
+                    </button>
+                </div>
+            </div>
+
+            <div class="glass p-4 rounded-2xl flex flex-col gap-2 relative">
+                <div class="flex items-center justify-between">
+                    <label for="smartSearchInput" class="text-xs font-extrabold uppercase tracking-wider text-sub">
+                        <span data-i18n="searchLabel">🔍 Пошук без штрих-коду (назва, ціна, артикул)</span>
+                    </label>
+                    <button type="button" onclick="openAddItemModal('')" class="text-xs font-bold text-purple-600 dark:text-purple-400 hover:underline cursor-pointer">
+                        <span data-i18n="btnNewItem">+ Новий товар</span>
+                    </button>
+                </div>
+                <div class="relative">
+                    <input type="text" id="smartSearchInput" autocomplete="off" oninput="handleSmartSearchInput()" onfocus="handleSmartSearchInput()" data-i18n-placeholder="searchPlaceholder" placeholder="Почніть вводити назву, артикул або ціну (напр. 145)..." class="glass-input w-full px-4 py-3 rounded-xl focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/25 outline-none text-sm transition">
+                    <div id="searchSuggestionsDropdown" class="hidden glass-strong absolute left-0 right-0 top-full mt-1.5 rounded-2xl shadow-2xl z-30 max-h-72 overflow-y-auto divide-y divide-slate-200/40 dark:divide-slate-700/60"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Таблиця товарів -->
+        <section class="glass rounded-2xl overflow-hidden flex flex-col">
+            <div class="px-4 py-3 bg-muted-theme border-b border-theme flex flex-wrap items-center justify-between gap-3">
+                <div class="flex items-center gap-2.5">
+                    <h2 data-i18n="tableTitle" class="font-extrabold text-main text-sm">Список товарів</h2>
+                    <span id="activeFilterBadge" class="px-2.5 py-0.5 rounded-full bg-blue-500/12 border border-blue-500/25 text-blue-600 dark:text-blue-300 text-xs font-bold">Усі позиції</span>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-4">
+                    <label class="inline-flex items-center gap-2 text-xs font-semibold text-sub cursor-pointer select-none">
+                        <input type="checkbox" id="moveCompletedDown" checked onchange="renderTable()" class="rounded border-slate-300 text-blue-600 focus:ring-blue-500 w-4 h-4">
+                        <span data-i18n="moveCompletedDown">Опускати зелені вниз списку</span>
+                    </label>
+                    <button type="button" onclick="loadSampleTestItems()" class="text-xs font-bold text-blue-600 dark:text-blue-400 hover:underline cursor-pointer">
+                        <span data-i18n="btnLoadSample">Завантажити тестовий приклад</span>
+                    </button>
+                </div>
+            </div>
+
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse text-xs sm:text-sm">
+                    <thead>
+                        <tr class="bg-thead-theme text-dim text-[11px] uppercase tracking-wider border-b border-theme">
+                            <th class="py-3 px-4 w-10">#</th>
+                            <th data-i18n="thProductName" class="py-3 px-4">Назва товару</th>
+                            <th data-i18n="thPrice" class="py-3 px-4 text-right whitespace-nowrap">Ціна</th>
+                            <th data-i18n="thExpected" class="py-3 px-4 text-center whitespace-nowrap">По базі</th>
+                            <th data-i18n="thFact" class="py-3 px-4 text-center whitespace-nowrap">Факт (Піки)</th>
+                            <th data-i18n="thReserve" class="py-3 px-4 text-center whitespace-nowrap">📦 Бронь</th>
+                            <th data-i18n="thDiff" class="py-3 px-4 text-center whitespace-nowrap">Різниця</th>
+                            <th data-i18n="thStatus" class="py-3 px-4 text-center whitespace-nowrap">Статус</th>
+                        </tr>
+                    </thead>
+                    <tbody id="inventoryTableBody" class="divide-y divide-slate-300/35 dark:divide-slate-700/45"></tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+
+    <!-- ===================================================================== -->
+    <!-- ВКЛАДКА 2: СТАТИСТИКА                                                 -->
+    <!-- ===================================================================== -->
+    <section id="statsModuleWorkspace" class="hidden tab-panel flex-1 max-w-[1400px] w-full mx-auto px-4 sm:px-6 py-5 flex flex-col gap-5">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div class="glass p-5 rounded-2xl">
+                <div data-i18n="stTotalSessionsLabel" class="text-xs font-bold text-dim uppercase tracking-wider">Всього інвентаризацій</div>
+                <div id="stTotalSessions" class="text-3xl font-black text-main mt-1 tabular-nums">0</div>
+                <div id="stSessionsBreakdown" class="text-xs text-dim mt-1">Завершено: 0 · На паузі: 0</div>
+            </div>
+            <div class="glass p-5 rounded-2xl">
+                <div data-i18n="stTotalPicksLabel" class="text-xs font-bold text-dim uppercase tracking-wider">Всього відпікано од.</div>
+                <div id="stTotalPicks" class="text-3xl font-black text-blue-600 dark:text-blue-400 mt-1 tabular-nums">0</div>
+                <div data-i18n="stAllTime" class="text-xs text-dim mt-1">За весь час роботи</div>
+            </div>
+            <div class="glass p-5 rounded-2xl">
+                <div data-i18n="stUniqueLabel" class="text-xs font-bold text-dim uppercase tracking-wider">Унікальних товарів</div>
+                <div id="stUniqueProducts" class="text-3xl font-black text-indigo-600 dark:text-indigo-400 mt-1 tabular-nums">0</div>
+                <div data-i18n="stUniqueHint" class="text-xs text-dim mt-1">Позицій із піками</div>
+            </div>
+            <div class="glass p-5 rounded-2xl flex flex-col justify-between">
+                <div data-i18n="stExportLabel" class="text-xs font-bold text-dim uppercase tracking-wider">Вивантаження</div>
+                <button type="button" onclick="exportStatsToExcel()" class="btn-interactive mt-2 w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 text-white text-xs font-bold shadow-md shadow-emerald-600/20 cursor-pointer">
+                    <span data-i18n="btnExportStats">📥 Експорт статистики в Excel</span>
+                </button>
+            </div>
+        </div>
+
+        <div class="glass rounded-2xl overflow-hidden flex flex-col">
+            <div class="px-4 py-3.5 bg-muted-theme border-b border-theme flex flex-wrap items-center justify-between gap-3">
+                <div>
+                    <h2 data-i18n="stTableTitle" class="font-extrabold text-main text-sm">📊 Статистика піків по кожному товару</h2>
+                    <p data-i18n="stTableSubtitle" class="text-xs text-dim">Враховуються завершені переобліки, сесії на паузі та поточний список</p>
+                </div>
+                <input type="text" id="statsProductFilterInput" oninput="renderStatsWorkspace()" data-i18n-placeholder="stFilterPlaceholder" placeholder="Фільтр за назвою або штрих-кодом..." class="glass-input px-3.5 py-2 rounded-xl text-xs outline-none focus:border-blue-500 w-full sm:w-64">
+            </div>
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse text-xs">
+                    <thead>
+                        <tr class="bg-thead-theme text-dim uppercase border-b border-theme">
+                            <th class="py-3 px-4 w-12">#</th>
+                            <th data-i18n="thBarcode" class="py-3 px-4">Штрих-код</th>
+                            <th data-i18n="thProductName" class="py-3 px-4">Назва товару</th>
+                            <th data-i18n="thSessionsCount" class="py-3 px-4 text-center">У скількох переобліках</th>
+                            <th data-i18n="thTotalPicked" class="py-3 px-4 text-center">Всього пікнуто (шт.)</th>
+                            <th data-i18n="thInclReserve" class="py-3 px-4 text-center">В т.ч. Бронь (шт.)</th>
+                            <th data-i18n="thEstSum" class="py-3 px-4 text-right">Орієнтовна сума</th>
+                        </tr>
+                    </thead>
+                    <tbody id="statsProductsTableBody" class="divide-y divide-slate-300/35 dark:divide-slate-700/45"></tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- ВКЛАДКА 3: АРХІВ І ПАУЗА (З ОКРЕМИМИ ПІДФІЛЬТРАМИ)                    -->
+    <!-- ===================================================================== -->
+    <section id="archiveModuleWorkspace" class="hidden tab-panel flex-1 max-w-[1400px] w-full mx-auto px-4 sm:px-6 py-5 flex flex-col gap-5">
+        <div class="glass p-5 rounded-2xl flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4">
+            <div class="space-y-1.5">
+                <span id="storageModeBadge" class="inline-flex px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/25 text-xs font-bold">💾 Локальна база активна</span>
+                <h2 data-i18n="archTitle" class="text-base font-extrabold text-main">Архів переобліків та сесії на паузі</h2>
+                <p class="text-xs text-sub max-w-2xl">
+                    <span data-i18n-html="archSubtitle">Швидко перемикайтесь між переобліками <b>На паузі</b> та <b>Завершеними</b>. Усі дані автоматично зберігаються на диску комп’ютера.</span>
+                </p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 shrink-0">
+                <button type="button" onclick="saveCurrentInventorySnapshot()" class="btn-interactive px-3.5 py-2 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 text-white text-xs font-bold shadow-sm cursor-pointer">
+                    <span data-i18n="btnSaveSnapshot">💾 Зберегти поточний стан</span>
+                </button>
+                <button type="button" onclick="switchAppModule('settings')" class="btn-interactive px-3.5 py-2 rounded-xl bg-muted-theme hover:bg-blue-500/10 text-main border border-theme text-xs font-bold cursor-pointer">
+                    <span data-i18n="btnManageDb">⚙️ Керування базою та бекапами</span>
+                </button>
+            </div>
+        </div>
+
+        <div class="glass rounded-2xl overflow-hidden">
+            <div class="px-4 py-3 bg-muted-theme border-b border-theme flex flex-wrap items-center justify-between gap-3">
+                <!-- Підфільтри: Усі / На паузі / Завершені -->
+                <div class="flex items-center gap-1.5 bg-black/5 dark:bg-white/5 p-1 rounded-xl border border-theme">
+                    <button type="button" id="archiveFilterAll" onclick="setArchiveSubFilter('all')" class="px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer">
+                        <span data-i18n="archAll">Усі</span> <span id="archCountAll" class="ml-1 opacity-75">0</span>
+                    </button>
+                    <button type="button" id="archiveFilterPaused" onclick="setArchiveSubFilter('paused')" class="px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer">
+                        <span data-i18n="archPaused">⏸ На паузі</span> <span id="archCountPaused" class="ml-1 opacity-75">0</span>
+                    </button>
+                    <button type="button" id="archiveFilterCompleted" onclick="setArchiveSubFilter('completed')" class="px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer">
+                        <span data-i18n="archCompleted">✅ Завершені</span> <span id="archCountCompleted" class="ml-1 opacity-75">0</span>
+                    </button>
+                </div>
+                <span id="archiveTotalCountBadge" class="text-xs font-semibold text-dim">0 записів</span>
+            </div>
+            <div id="archiveSessionsList" class="divide-y divide-slate-300/35 dark:divide-slate-700/45"></div>
+        </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- ВКЛАДКА 4: НАЛАШТУВАННЯ (АДМІН-ПАНЕЛЬ)                                -->
+    <!-- ===================================================================== -->
+    <section id="settingsModuleWorkspace" class="hidden tab-panel flex-1 max-w-[1400px] w-full mx-auto px-4 sm:px-6 py-5 flex flex-col gap-5">
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+
+            <!-- Блок 1: Локальна база даних та резервні копії -->
+            <div class="glass p-5 rounded-2xl flex flex-col gap-4">
+                <div class="flex items-start justify-between gap-3">
+                    <div>
+                        <h2 data-i18n="setDbTitle" class="text-sm font-extrabold text-main flex items-center gap-2">💾 Локальна база даних</h2>
+                        <p data-i18n="setDbSubtitle" class="text-xs text-dim mt-0.5">Атомарний запис через .tmp + автобекапи</p>
+                    </div>
+                    <button type="button" id="openDataFolderBtn" onclick="openNativeDataFolder()" class="hidden btn-interactive px-3 py-1.5 rounded-xl bg-indigo-500/15 hover:bg-indigo-500/25 border border-indigo-500/30 text-indigo-600 dark:text-indigo-300 text-xs font-bold cursor-pointer">
+                        <span data-i18n="btnOpenDataFolder">📁 Відкрити папку бази</span>
+                    </button>
+                </div>
+
+                <div class="p-3.5 rounded-xl bg-muted-theme border border-theme text-xs space-y-1.5">
+                    <div class="flex justify-between gap-2">
+                        <span data-i18n="setDbPath" class="text-dim font-semibold">Шлях до БД:</span>
+                        <span id="adminDbPath" class="font-mono text-main font-bold text-right break-all">Браузер (localStorage)</span>
+                    </div>
+                    <div class="flex justify-between gap-2">
+                        <span data-i18n="setDbSize" class="text-dim font-semibold">Розмір файлу:</span>
+                        <span id="adminDbSize" class="font-mono text-sub font-semibold">—</span>
+                    </div>
+                    <div class="flex justify-between gap-2">
+                        <span data-i18n="setLastBackup" class="text-dim font-semibold">Останній бекап:</span>
+                        <span id="adminLastBackup" class="font-mono text-emerald-600 dark:text-emerald-400 font-semibold">—</span>
+                    </div>
+                </div>
+
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <label class="text-xs font-bold text-sub flex items-center gap-2">
+                        <span data-i18n="setKeepBackups">Зберігати бекапи:</span>
+                        <select id="settingBackupKeepDays" onchange="updateSetting('backupKeepDays', Number(this.value))" class="glass-input px-2.5 py-1.5 rounded-lg text-xs font-bold outline-none">
+                            <option value="7">7 днів</option>
+                            <option value="14" selected>14 днів</option>
+                            <option value="30">30 днів</option>
+                            <option value="60">60 днів</option>
+                        </select>
+                    </label>
+                    <button type="button" onclick="triggerManualBackupNow()" class="btn-interactive px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-sm cursor-pointer">
+                        <span data-i18n="btnBackupNow">🛡️ Створити бекап зараз</span>
+                    </button>
+                </div>
+
+                <div class="border-t border-theme pt-3 space-y-2">
+                    <div data-i18n="setBackupsListTitle" class="text-[11px] font-extrabold uppercase tracking-wider text-dim">Список автоматичних бекапів</div>
+                    <div id="adminBackupsList" class="max-h-40 overflow-y-auto space-y-1.5 pr-1 text-xs text-sub"></div>
+                </div>
+
+                <div class="border-t border-theme pt-3 flex flex-wrap gap-2">
+                    <button type="button" onclick="downloadBackupDatabaseFile()" class="btn-interactive px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold cursor-pointer">
+                        <span data-i18n="btnExportDb">📁 Експорт бази (.json)</span>
+                    </button>
+                    <label class="btn-interactive cursor-pointer px-3.5 py-2 rounded-xl bg-muted-theme hover:bg-blue-500/10 text-main border border-theme text-xs font-bold">
+                        <span data-i18n="btnImportDb">📂 Імпорт бази (.json)</span>
+                        <input type="file" id="restoreDbFileInput" accept=".json" onchange="restoreBackupDatabaseFile(event)" class="hidden">
+                    </label>
+                </div>
+            </div>
+
+            <!-- Блок 2: Тема оформлення та звукові сигнали -->
+            <div class="flex flex-col gap-5">
+                <div class="glass p-5 rounded-2xl space-y-3">
+                    <h2 data-i18n="setLangTitle" class="text-sm font-extrabold text-main">🌐 Мова інтерфейсу / Language</h2>
+                    <p data-i18n="setLangSubtitle" class="text-xs text-dim">Оберіть мову програми. Зберігається локально разом з іншими налаштуваннями.</p>
+                    <div class="grid grid-cols-2 gap-2.5 pt-1">
+                        <button type="button" id="langBtnUk" onclick="setLanguage('uk')" class="btn-interactive p-3 rounded-xl border text-center text-xs font-bold cursor-pointer">
+                            <div class="text-xl mb-1">🇺🇦</div>Українська (UA)
+                        </button>
+                        <button type="button" id="langBtnEn" onclick="setLanguage('en')" class="btn-interactive p-3 rounded-xl border text-center text-xs font-bold cursor-pointer">
+                            <div class="text-xl mb-1">🇬🇧</div>English (EN)
+                        </button>
+                    </div>
+                </div>
+
+                <div class="glass p-5 rounded-2xl space-y-3">
+                    <h2 data-i18n="setThemeTitle" class="text-sm font-extrabold text-main">🎨 Тема оформлення</h2>
+                    <p data-i18n="setThemeSubtitle" class="text-xs text-dim">Виберіть стиль інтерфейсу для комфортної роботи на складі чи в магазині</p>
+                    <div class="grid grid-cols-3 gap-2.5 pt-1">
+                        <button type="button" id="themeBtnLight" onclick="updateSetting('theme', 'light')" class="btn-interactive p-3 rounded-xl border text-center text-xs font-bold cursor-pointer">
+                            <div class="text-xl mb-1">☀️</div>Світла
+                        </button>
+                        <button type="button" id="themeBtnDark" onclick="updateSetting('theme', 'dark')" class="btn-interactive p-3 rounded-xl border text-center text-xs font-bold cursor-pointer">
+                            <div class="text-xl mb-1">🌙</div>Темна
+                        </button>
+                        <button type="button" id="themeBtnSystem" onclick="updateSetting('theme', 'system')" class="btn-interactive p-3 rounded-xl border text-center text-xs font-bold cursor-pointer">
+                            <div class="text-xl mb-1">💻</div>Системна
+                        </button>
+                    </div>
+                </div>
+
+                <div class="glass p-5 rounded-2xl space-y-4">
+                    <div class="flex items-center justify-between gap-2">
+                        <div>
+                            <h2 data-i18n="setSoundTitle" class="text-sm font-extrabold text-main">🔊 Звукові сигнали сканера</h2>
+                            <p data-i18n="setSoundSubtitle" class="text-xs text-dim">Web Audio API (працює без інтернету та файлів)</p>
+                        </div>
+                        <label class="inline-flex items-center gap-2 text-xs font-bold text-main cursor-pointer">
+                            <input type="checkbox" id="settingSoundEnabled" checked onchange="updateSetting('soundEnabled', this.checked)" class="w-4 h-4 rounded text-blue-600">
+                            <span data-i18n="setSoundEnabled">Увімкнено</span>
+                        </label>
+                    </div>
+
+                    <div class="space-y-1.5">
+                        <div class="flex justify-between text-xs font-bold text-sub">
+                            <span data-i18n="setSoundVolume">Гучність сигналів</span>
+                            <span id="settingSoundVolumeLabel" class="font-mono">70%</span>
+                        </div>
+                        <input type="range" id="settingSoundVolume" min="5" max="100" value="70" oninput="onVolumeSliderChange(this.value)" class="w-full accent-blue-600 cursor-pointer">
+                    </div>
+
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                        <button type="button" onclick="playBeep('shortage', true)" class="btn-interactive p-2.5 rounded-xl bg-blue-500/10 hover:bg-blue-500/20 border border-blue-500/25 text-left cursor-pointer">
+                            <div class="text-xs font-bold text-blue-600 dark:text-blue-400">🎵 +1 пік</div>
+                            <div class="text-[10px] text-dim">Тест</div>
+                        </button>
+                        <button type="button" onclick="playBeep('complete', true)" class="btn-interactive p-2.5 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/25 text-left cursor-pointer">
+                            <div class="text-xs font-bold text-emerald-600 dark:text-emerald-400">🎶 Зійшлося</div>
+                            <div class="text-[10px] text-dim">Тест</div>
+                        </button>
+                        <button type="button" onclick="playBeep('overstock', true)" class="btn-interactive p-2.5 rounded-xl bg-purple-500/10 hover:bg-purple-500/20 border border-purple-500/25 text-left cursor-pointer">
+                            <div class="text-xs font-bold text-purple-600 dark:text-purple-400">⚠️ Пересорт</div>
+                            <div class="text-[10px] text-dim">Тест</div>
+                        </button>
+                        <button type="button" onclick="playBeep('error', true)" class="btn-interactive p-2.5 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/25 text-left cursor-pointer">
+                            <div class="text-xs font-bold text-rose-600 dark:text-rose-400">🚨 Помилка</div>
+                            <div class="text-[10px] text-dim">Тест</div>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Блок 3: Збережені шаблони CRM для автопідбору колонок -->
+        <div class="glass p-5 rounded-2xl space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                    <h2 data-i18n="setCrmTitle" class="text-sm font-extrabold text-main">🧩 Правила та шаблони співставлення колонок CRM</h2>
+                    <p class="text-xs text-dim">
+                        <span data-i18n="setCrmSubtitle">Під час імпорту будь-якого файлу (1С, BAS, Торгсофт, Poster, KeepinCRM, KeyCRM, SalesDrive, Rozetka, Prom, Shopify, Word .docx) система автоматично розпізнає колонки й дозволяє зберегти власний шаблон.</span>
+                    </p>
+                </div>
+            </div>
+            <div id="adminCrmTemplatesList" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+        </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- МОДАЛЬНЕ ВІКНО: ВІЗУАЛЬНЕ СПІВСТАВЛЕННЯ КОЛОНОК (COLUMN MAPPER)      -->
+    <!-- ===================================================================== -->
+    <div id="columnMapperModal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="glass-strong rounded-3xl max-w-6xl w-full max-h-[92vh] flex flex-col shadow-2xl overflow-hidden">
+            <div class="px-6 py-4 bg-muted-theme border-b border-theme flex flex-wrap items-center justify-between gap-3 shrink-0">
+                <div>
+                    <div class="flex items-center gap-2">
+                        <span data-i18n="mapBadge" class="px-2.5 py-0.5 rounded-lg bg-indigo-500/15 text-indigo-600 dark:text-indigo-300 text-xs font-extrabold">Майстер імпорту</span>
+                        <h3 id="mapperFileTitle" class="text-base font-extrabold text-main">Співставлення колонок</h3>
+                    </div>
+                    <p id="mapperMetaText" class="text-xs text-dim mt-0.5">Система автоматично визначила ймовірне призначення кожного стовпця. Перевірте або змініть вручну.</p>
+                </div>
+                <button type="button" onclick="closeColumnMapper()" class="w-8 h-8 rounded-xl bg-muted-theme hover:bg-rose-500/20 border border-theme text-sub font-bold flex items-center justify-center cursor-pointer">✕</button>
+            </div>
+
+            <!-- Панель шаблону CRM та вибору рядка заголовків -->
+            <div class="px-6 py-3 bg-muted-theme/60 border-b border-theme flex flex-wrap items-center justify-between gap-3 shrink-0">
+                <div class="flex flex-wrap items-center gap-3">
+                    <label class="text-xs font-bold text-sub flex items-center gap-2">
+                        <span data-i18n="mapHeaderRow">Рядок заголовків:</span>
+                        <select id="mapperHeaderRowSelect" onchange="onMapperHeaderRowChange(Number(this.value))" class="glass-input px-2.5 py-1.5 rounded-lg text-xs font-bold outline-none"></select>
+                    </label>
+
+                    <label class="text-xs font-bold text-sub flex items-center gap-2">
+                        <span data-i18n="mapTemplate">Шаблон CRM:</span>
+                        <select id="mapperTemplateSelect" onchange="applySelectedCrmTemplate(this.value)" class="glass-input px-2.5 py-1.5 rounded-lg text-xs font-bold outline-none">
+                            <option value="" data-i18n="mapAutoDetect">✨ Автовизначення (розумний аналіз)</option>
+                        </select>
+                    </label>
+                </div>
+
+                <div class="flex items-center gap-2">
+                    <input type="text" id="mapperSaveTemplateName" data-i18n-placeholder="mapTemplatePlaceholder" placeholder="Назва CRM (напр. KeyCRM)" class="glass-input px-3 py-1.5 rounded-lg text-xs outline-none w-44">
+                    <button type="button" onclick="saveCurrentMapperAsTemplate()" class="btn-interactive px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold cursor-pointer">
+                        <span data-i18n="btnSaveTemplate">💾 Зберегти шаблон</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Таблиця прев'ю перших 8 рядків з випадаючими списками -->
+            <div class="flex-1 overflow-auto p-4">
+                <table class="w-full text-left border-collapse text-xs">
+                    <thead id="mapperPreviewHead"></thead>
+                    <tbody id="mapperPreviewBody" class="divide-y divide-slate-300/35 dark:divide-slate-700/45"></tbody>
+                </table>
+            </div>
+
+            <div class="px-6 py-4 bg-muted-theme border-t border-theme flex flex-wrap items-center justify-between gap-3 shrink-0">
+                <div id="mapperValidationHint" class="text-xs font-semibold text-sub"></div>
+                <div class="flex items-center gap-2.5">
+                    <button type="button" onclick="closeColumnMapper()" class="btn-interactive px-4 py-2 rounded-xl bg-muted-theme border border-theme text-sub text-xs font-bold cursor-pointer">
+                        <span data-i18n="btnCancel">Скасувати</span>
+                    </button>
+                    <button type="button" onclick="confirmColumnMapperImport()" class="btn-interactive px-5 py-2.5 rounded-xl bg-gradient-to-r from-blue-600 via-indigo-600 to-violet-600 text-white text-xs sm:text-sm font-bold shadow-lg shadow-indigo-600/25 cursor-pointer">
+                        <span data-i18n="btnImportItems">✅ Імпортувати товари</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- ПОВНОЕКРАННИЙ РЕЖИМ СЛІПОГО СКАНУВАННЯ                                -->
+    <!-- ===================================================================== -->
+    <div id="blindScannerOverlay" class="hidden fixed inset-0 z-50 bg-slate-950/95 backdrop-blur-md text-white flex flex-col justify-between p-6">
+        <div class="max-w-3xl w-full mx-auto flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+                <span class="relative flex h-3 w-3">
+                    <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                    <span class="relative inline-flex rounded-full h-3 w-3 bg-emerald-500"></span>
+                </span>
+                <span data-i18n="blindTitle" class="text-sm font-bold text-slate-300 uppercase tracking-wider">Режим швидкого сканування</span>
+            </div>
+            <button type="button" onclick="closeBlindScannerMode()" class="btn-interactive px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold border border-slate-700 cursor-pointer">
+                <span data-i18n="btnCloseEsc">✕ Закрити (Esc)</span>
+            </button>
+        </div>
+
+        <div class="max-w-2xl w-full mx-auto flex flex-col items-center text-center gap-5 my-auto relative">
+            <div id="blindScannerStatusCard" class="w-full p-7 sm:p-8 rounded-3xl bg-slate-900/90 border-2 border-slate-700 transition-all duration-200 shadow-2xl">
+                <div id="blindScannerIcon" class="text-5xl mb-3">🔫</div>
+                <div id="blindScannerProductTitle" data-i18n="blindReady" class="text-xl sm:text-2xl font-extrabold text-white">Готовий до сканування</div>
+                <div id="blindScannerCounterText" data-i18n="blindReadySub" class="text-sm text-slate-400 mt-2">Пікайте штрих-код або введіть назву / ціну товару нижче</div>
+            </div>
+
+            <div class="w-full relative">
+                <input type="text" id="blindScannerInput" autocomplete="off" oninput="handleBlindScannerSearchInput()" data-i18n-placeholder="blindPlaceholder" placeholder="Скануйте штрих-код або введіть назву / ціну..." class="w-full px-6 py-5 rounded-2xl bg-slate-900 border-2 border-blue-500 text-center font-mono text-xl sm:text-2xl text-white outline-none focus:ring-4 focus:ring-blue-500/30">
+                <div id="blindScannerSuggestions" class="hidden absolute left-0 right-0 top-full mt-2 bg-slate-900 border-2 border-slate-700 rounded-2xl shadow-2xl z-50 max-h-64 overflow-y-auto divide-y divide-slate-800 text-left"></div>
+            </div>
+        </div>
+
+        <div class="max-w-3xl w-full mx-auto grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+            <button type="button" onclick="playBeep('shortage', true)" class="btn-interactive p-3 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-left cursor-pointer">
+                <div class="text-xs font-bold text-blue-400">🎵 +1 пік (ще є)</div>
+                <div class="text-[11px] text-slate-400">Подвійний легкий тон</div>
+            </button>
+            <button type="button" onclick="playBeep('complete', true)" class="btn-interactive p-3 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-left cursor-pointer">
+                <div class="text-xs font-bold text-emerald-400">🎶 Зійшлося (0)</div>
+                <div class="text-[11px] text-slate-400">Світла мелодія вгору</div>
+            </button>
+            <button type="button" onclick="playBeep('overstock', true)" class="btn-interactive p-3 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-left cursor-pointer">
+                <div class="text-xs font-bold text-purple-400">⚠️ Пересорт (+)</div>
+                <div class="text-[11px] text-slate-400">Сигнал перевищення</div>
+            </button>
+            <button type="button" onclick="playBeep('error', true)" class="btn-interactive p-3 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-left cursor-pointer">
+                <div class="text-xs font-bold text-rose-400">🚨 Не знайдено</div>
+                <div class="text-[11px] text-slate-400">Низький подвійний гудок</div>
+            </button>
+        </div>
+    </div>
+
+    <!-- МОДАЛЬНЕ ВІКНО: ДОДАВАННЯ НОВОГО ТОВАРУ (ПЕРЕСОРТ) -->
+    <div id="addItemModal" class="hidden fixed inset-0 z-50 bg-slate-950/65 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="glass-strong rounded-2xl max-w-md w-full p-6 shadow-2xl flex flex-col gap-4">
+            <div class="flex items-center justify-between">
+                <h3 data-i18n="addModalTitle" class="text-base font-extrabold text-main">Додати новий товар (Пересорт)</h3>
+                <button type="button" onclick="closeAddItemModal()" class="text-dim hover:text-main font-bold cursor-pointer">✕</button>
+            </div>
+            <p data-i18n="addModalDesc" class="text-xs text-sub">Цього штрих-коду немає у базі. Ви можете додати його як пересорт (+1 шт.).</p>
+            <div class="space-y-3">
+                <div>
+                    <label data-i18n="lblBarcode" class="block text-xs font-bold text-sub mb-1">Штрих-код</label>
+                    <input type="text" id="newItemBarcode" class="glass-input w-full px-3 py-2 rounded-xl font-mono text-sm">
+                </div>
+                <div>
+                    <label data-i18n="lblItemName" class="block text-xs font-bold text-sub mb-1">Назва товару *</label>
+                    <input type="text" id="newItemName" data-i18n-placeholder="phItemName" placeholder="Введіть назву товару..." class="glass-input w-full px-3 py-2 rounded-xl text-sm">
+                </div>
+                <div>
+                    <label data-i18n="lblItemPrice" class="block text-xs font-bold text-sub mb-1">Ціна (грн)</label>
+                    <input type="number" step="0.01" id="newItemPrice" value="0" class="glass-input w-full px-3 py-2 rounded-xl text-sm">
+                </div>
+            </div>
+            <div class="flex justify-end gap-2 pt-2">
+                <button type="button" onclick="closeAddItemModal()" data-i18n="btnCancel" class="px-4 py-2 rounded-xl bg-muted-theme border border-theme text-xs font-bold text-sub cursor-pointer">Скасувати</button>
+                <button type="button" onclick="confirmAddNewItem()" class="btn-interactive px-4 py-2 rounded-xl bg-purple-600 hover:bg-purple-500 text-white text-xs font-bold cursor-pointer"><span data-i18n="btnAddPlusOne">Додати (+1)</span></button>
+            </div>
+        </div>
+    </div>
+
+    <!-- МОДАЛЬНЕ ВІКНО: ПІДТВЕРДЖЕННЯ ОЧИЩЕННЯ -->
+    <div id="confirmClearModal" class="hidden fixed inset-0 z-50 bg-slate-950/65 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="glass-strong rounded-2xl max-w-sm w-full p-6 shadow-2xl flex flex-col gap-4">
+            <h3 data-i18n="clearModalTitle" class="text-base font-extrabold text-main">Очистити поточний екран?</h3>
+            <p data-i18n="clearModalDesc" class="text-xs text-sub">Щоб зберегти прогрес перед очищенням, спочатку натисніть «⏸ Пауза».</p>
+            <div class="flex justify-end gap-2">
+                <button type="button" onclick="closeConfirmClearModal()" data-i18n="btnCancel" class="px-4 py-2 rounded-xl bg-muted-theme border border-theme text-xs font-bold text-sub cursor-pointer">Скасувати</button>
+                <button type="button" onclick="executeClearInventory()" class="btn-interactive px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold cursor-pointer"><span data-i18n="btnClear">Очистити</span></button>
+            </div>
+        </div>
+    </div>
+
+    <!-- МОДАЛЬНЕ ВІКНО: ПОВНА КАРТКА ТОВАРУ -->
+    <div id="productFullCardModal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="glass-strong rounded-3xl max-w-2xl w-full max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
+            <div class="px-6 py-4 bg-muted-theme border-b border-theme flex items-center justify-between gap-3 shrink-0">
+                <div class="flex items-center gap-2">
+                    <span data-i18n="cardBadge" class="px-2.5 py-1 rounded-lg bg-blue-500/15 text-blue-600 dark:text-blue-300 text-xs font-extrabold">Картка товару</span>
+                    <span id="fullCardCodeBadge" class="font-mono text-xs text-dim font-bold"></span>
+                </div>
+                <button type="button" onclick="closeProductFullCard()" class="w-8 h-8 rounded-xl bg-muted-theme border border-theme text-sub font-bold flex items-center justify-center cursor-pointer">✕</button>
+            </div>
+
+            <div class="p-6 overflow-y-auto space-y-5">
+                <div class="flex flex-col sm:flex-row gap-5 items-start">
+                    <div id="fullCardPhotoWrap" class="w-full sm:w-44 h-44 shrink-0 rounded-2xl overflow-hidden border border-theme bg-muted-theme flex items-center justify-center"></div>
+                    <div class="flex-1 min-w-0 space-y-3">
+                        <h3 id="fullCardTitle" class="text-lg font-extrabold text-main leading-snug"></h3>
+                        <div class="flex flex-wrap gap-2">
+                            <span id="fullCardPriceBadge" class="px-3 py-1 rounded-xl bg-emerald-500/15 border border-emerald-500/25 text-emerald-700 dark:text-emerald-300 text-xs font-extrabold"></span>
+                            <span id="fullCardStockBadge" class="px-3 py-1 rounded-xl bg-muted-theme border border-theme text-sub text-xs font-bold"></span>
+                            <span id="fullCardBarcodeBadge" class="px-3 py-1 rounded-xl bg-blue-500/15 border border-blue-500/25 text-blue-700 dark:text-blue-300 font-mono text-xs font-bold"></span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="border-t border-theme pt-4">
+                    <div data-i18n="cardSpecsTitle" class="text-xs font-extrabold uppercase tracking-wider text-dim mb-3">Усі характеристики та опис з файлу</div>
+                    <div id="fullCardSpecsContainer" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+                </div>
+            </div>
+
+            <div class="px-6 py-3.5 bg-muted-theme border-t border-theme flex items-center justify-between gap-3 shrink-0">
+                <button type="button" id="fullCardAddPickBtn" class="btn-interactive px-4 py-2 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 text-white text-xs font-bold shadow-sm cursor-pointer">
+                    <span data-i18n="btnAddPickCard">+1 пік до цього товару</span>
+                </button>
+                <button type="button" onclick="closeProductFullCard()" class="px-4 py-2 rounded-xl bg-muted-theme border border-theme text-sub text-xs font-bold cursor-pointer">
+                    <span data-i18n="btnClose">Закрити</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // =========================================================================
+        // 1. ГЛОБАЛЬНИЙ СТАН ТА НАЛАШТУВАННЯ
+        // =========================================================================
+        let inventoryItems = [];
+        let currentSessionMeta = { id: null, title: '', createdAt: null };
+        let savedSessions = [];
+        let currentFilter = 'all';
+        let archiveSubFilter = 'all'; // 'all' | 'paused' | 'completed'
+        let lastScannedId = null;
+        let lastScannedStatus = null;
+        let lastLoadedFileName = '';
+        let expandedDetailsIds = new Set();
+        let activeTabName = 'inventory';
+
+        const STORAGE_ACTIVE_KEY = 'pereoblik_pro_active_v2';
+        const STORAGE_ARCHIVE_KEY = 'pereoblik_pro_archive_v2';
+        const STORAGE_SETTINGS_KEY = 'pereoblik_pro_settings_v2';
+
+        const DEFAULT_SETTINGS = {
+            lang: 'uk',              // 'uk' | 'en'
+            theme: 'light',          // 'light' | 'dark' | 'system'
+            soundEnabled: true,
+            soundVolume: 70,         // 5..100
+            backupKeepDays: 14,      // 7 | 14 | 30 | 60
+            crmTemplates: []         // [{ id, name, headersSignature, mapping }]
+        };
+
+        // =========================================================================
+        // 1.1 СЛОВНИК ІНТЕРФЕЙСУ i18n (UA / EN)
+        // =========================================================================
+        const I18N = {
+            uk: {
+                appName: 'Переоблік PRO',
+                sideScannerLabel: 'Сканер · F2',
+                sideScannerTitle: 'Відкрити повноекранний режим сканера (F2)',
+                activeSubtitleDefault: 'Система швидкої інвентаризації',
+                activeSubtitlePrefix: 'Активний: ',
+                tabInventory: 'Переоблік',
+                tabStats: 'Статистика',
+                tabArchive: 'Архів і Пауза',
+                tabSettings: 'Налаштування',
+                headerStatusTitle: 'Індикатор готовності сканера та локальної бази',
+                headerStatusDesktop: 'Офлайн-база ПК',
+                headerStatusBrowser: 'Браузер',
+                quickThemeTitle: 'Змінити тему (Світла / Темна / Системна)',
+                activeBadge: 'Активний переоблік',
+                toolbarEmpty: 'Завантажте Excel, CSV, TSV, TXT або Word (.docx)',
+                btnUploadFile: 'Завантажити файл',
+                btnPause: '⏸ Пауза',
+                btnPauseTitle: 'Зберегти переоблік на паузу',
+                btnFinish: '✅ В архів',
+                btnFinishTitle: 'Завершити та перенести в архів',
+                btnClearTitle: 'Очистити список',
+                statProgress: 'Прогрес',
+                statUnitsSummary: 'Відпікано: {fact} з {expected} од.',
+                statTotalLabel: 'Всього позицій',
+                statTotalHint: 'Показати всі',
+                statMatchedLabel: 'Зійшлося (0)',
+                statMatchedHint: 'Готові позиції',
+                statShortageLabel: 'Недостача (−)',
+                statShortageHint: 'Ще не пропікано',
+                statOverstockLabel: 'Пересорт (+)',
+                statOverstockHint: 'Більше ніж по базі',
+                scannerLabel: 'Сканер штрих-коду (1 пік = +1 шт.)',
+                openFullscreen: 'На весь екран (F2) ↗',
+                scannerPlaceholder: 'Наведіть сканер або введіть штрих-код і натисніть Enter...',
+                btnBeep: 'Пік',
+                searchLabel: '🔍 Пошук без штрих-коду (назва, ціна, артикул)',
+                btnNewItem: '+ Новий товар',
+                searchPlaceholder: 'Почніть вводити назву, артикул або ціну (напр. 145)...',
+                tableTitle: 'Список товарів',
+                moveCompletedDown: 'Опускати зелені вниз списку',
+                btnLoadSample: 'Завантажити тестовий приклад',
+                thProductName: 'Назва товару',
+                thPrice: 'Ціна',
+                thExpected: 'По базі',
+                thFact: 'Факт (Піки)',
+                thReserve: '📦 Бронь',
+                thDiff: 'Різниця',
+                thStatus: 'Статус',
+                filterAll: 'Усі позиції',
+                filterMatched: 'Зійшлося (0)',
+                filterShortage: 'Недостача (−)',
+                filterOverstock: 'Пересорт (+)',
+                statusShortage: 'Недостача',
+                statusMatched: 'Зійшлося ✓',
+                statusMatchedReserve: '📦 Бронь ({n}) ✓',
+                statusOverstock: 'Пересорт',
+                reserveNote: '🚚 На відправці / бронь: {n} шт.',
+                btnReserve: '📦 +Бронь',
+                btnHide: '▲ Сховати',
+                btnDetails: '▼ Деталі',
+                btnFullCard: '📄 Повна картка',
+                noShortData: 'Короткі дані відсутні',
+                emptyTableTitle: 'Список переобліку порожній',
+                emptyTableHint: 'Натисніть <b>«Завантажити файл»</b> вище (Excel, CSV, TSV, TXT або Word .docx), відкрийте сесію у <b>«Архів і Пауза»</b> або запустіть тестовий приклад.',
+                currency: 'грн',
+                stTotalSessionsLabel: 'Всього інвентаризацій',
+                stSessionsBreakdown: 'Завершено: {c} · На паузі: {p}',
+                stTotalPicksLabel: 'Всього відпікано од.',
+                stAllTime: 'За весь час роботи',
+                stUniqueLabel: 'Унікальних товарів',
+                stUniqueHint: 'Позицій із піками',
+                stExportLabel: 'Вивантаження',
+                btnExportStats: '📥 Експорт статистики в Excel',
+                stTableTitle: '📊 Статистика піків по кожному товару',
+                stTableSubtitle: 'Враховуються завершені переобліки, сесії на паузі та поточний список',
+                stFilterPlaceholder: 'Фільтр за назвою або штрих-кодом...',
+                thBarcode: 'Штрих-код',
+                thSessionsCount: 'У скількох переобліках',
+                thTotalPicked: 'Всього пікнуто (шт.)',
+                thInclReserve: 'В т.ч. Бронь (шт.)',
+                thEstSum: 'Орієнтовна сума',
+                stEmpty: 'Поки що немає відпіканих товарів для статистики.',
+                noBarcode: 'без коду',
+                archTitle: 'Архів переобліків та сесії на паузі',
+                archSubtitle: 'Швидко перемикайтесь між переобліками <b>На паузі</b> та <b>Завершеними</b>. Усі дані автоматично зберігаються на диску комп’ютера.',
+                btnSaveSnapshot: '💾 Зберегти поточний стан',
+                btnManageDb: '⚙️ Керування базою та бекапами',
+                archAll: 'Усі',
+                archPaused: '⏸ На паузі',
+                archCompleted: '✅ Завершені',
+                archRecords: '{n} записів',
+                archEmpty: 'У цьому розділі поки що немає записів.',
+                archStatusPaused: '⏸ На паузі',
+                archStatusCompleted: '✅ Завершено',
+                archUpdated: 'Оновлено:',
+                archMatched: 'Зійшлося:',
+                archPicked: 'Відпікано:',
+                btnResume: '▶ Продовжити',
+                btnOpenCopy: '📂 Відкрити копію',
+                btnDelete: 'Видалити',
+                setLangTitle: '🌐 Мова інтерфейсу / Language',
+                setLangSubtitle: 'Оберіть мову програми. Зберігається локально разом з іншими налаштуваннями.',
+                setDbTitle: '💾 Локальна база даних',
+                setDbSubtitle: 'Атомарний запис через .tmp + автобекапи',
+                btnOpenDataFolder: '📁 Відкрити папку бази',
+                setDbPath: 'Шлях до БД:',
+                setDbSize: 'Розмір файлу:',
+                setLastBackup: 'Останній бекап:',
+                setKeepBackups: 'Зберігати бекапи:',
+                btnBackupNow: '🛡️ Створити бекап зараз',
+                setBackupsListTitle: 'Список автоматичних бекапів',
+                btnExportDb: '📁 Експорт бази (.json)',
+                btnImportDb: '📂 Імпорт бази (.json)',
+                setThemeTitle: '🎨 Тема оформлення',
+                setThemeSubtitle: 'Виберіть стиль інтерфейсу для комфортної роботи на складі чи в магазині',
+                themeLight: 'Світла',
+                themeDark: 'Темна',
+                themeSystem: 'Системна',
+                setSoundTitle: '🔊 Звукові сигнали сканера',
+                setSoundSubtitle: 'Web Audio API (працює без інтернету та файлів)',
+                setSoundEnabled: 'Увімкнено',
+                setSoundVolume: 'Гучність сигналів',
+                setCrmTitle: '🧩 Правила та шаблони співставлення колонок CRM',
+                setCrmSubtitle: 'Під час імпорту будь-якого файлу (1С, BAS, Торгсофт, Poster, KeepinCRM, KeyCRM, SalesDrive, Rozetka, Prom, Shopify, Word .docx) система автоматично розпізнає колонки й дозволяє зберегти власний шаблон.',
+                noTemplates: 'Збережених шаблонів поки немає. Створіть їх у вікні імпорту файлу («Зберегти шаблон»).',
+                noBackups: 'Бекапи ще не створювались.',
+                backupsDesktopOnly: 'Автоматичні бекапи доступні у настільній версії Windows (.exe).',
+                btnRestore: 'Відновити',
+                dbNotCreated: 'ще не створено',
+                dbNoBackup: 'немає',
+                mapBadge: 'Майстер імпорту',
+                mapHeaderRow: 'Рядок заголовків:',
+                mapTemplate: 'Шаблон CRM:',
+                mapAutoDetect: '✨ Автовизначення (розумний аналіз)',
+                mapTemplatePlaceholder: 'Назва CRM (напр. KeyCRM)',
+                btnSaveTemplate: '💾 Зберегти шаблон',
+                btnImportItems: '✅ Імпортувати товари',
+                mapMetaText: 'Формат: {fmt} · Знайдено рядків: {rows} · Перевірте призначення стовпців перед імпортом',
+                mapReadyHint: '✓ Готово до імпорту! Призначено стовпців: {n}',
+                mapNeedNameHint: '⚠️ Оберіть стовпець «🏷️ Назва товару *»',
+                mapRowPrefix: 'Рядок',
+                mapColPrefix: 'Стовпець',
+                blindTitle: 'Режим швидкого сканування',
+                btnCloseEsc: '✕ Закрити (Esc)',
+                blindReady: 'Готовий до сканування',
+                blindReadySub: 'Пікайте штрих-код або введіть назву / ціну товару нижче',
+                blindPlaceholder: 'Скануйте штрих-код або введіть назву / ціну...',
+                blindNotFound: '🚨 Не знайдено в базі!',
+                blindBarcodeLabel: 'Штрих-код: {code}',
+                blindMatched: t('blindMatched'),
+                blindOverstock: '⚠️ ПЕРЕСОРТ (+{diff})',
+                blindLeft: 'Залишилось: {diff} шт.',
+                blindFactLine: 'Факт: {fact} із {exp} · {status}',
+                addModalTitle: 'Додати новий товар (Пересорт)',
+                addModalDesc: 'Цього штрих-коду немає у базі. Ви можете додати його як пересорт (+1 шт.).',
+                lblBarcode: 'Штрих-код',
+                lblItemName: 'Назва товару *',
+                phItemName: 'Введіть назву товару...',
+                lblItemPrice: 'Ціна (грн)',
+                btnAddPlusOne: 'Додати (+1)',
+                clearModalTitle: 'Очистити поточний екран?',
+                clearModalDesc: 'Щоб зберегти прогрес перед очищенням, спочатку натисніть «⏸ Пауза».',
+                btnClear: 'Очистити',
+                btnCancel: 'Скасувати',
+                btnClose: 'Закрити',
+                cardBadge: 'Картка товару',
+                cardSpecsTitle: 'Усі характеристики та опис з файлу',
+                cardNoPhoto: 'Фото відсутнє',
+                cardNoSpecs: 'Додаткові характеристики відсутні.',
+                btnAddPickCard: '+1 пік до цього товару',
+                cardStockBadge: 'По базі: {exp} · Факт: {fact}',
+                cardPriceBadge: 'Ціна: {price} грн',
+                searchNothing: 'Нічого не знайдено за запитом «{q}»',
+                searchPlusPick: '+1 пік',
+                toastSaved: '💾 Дані збережено у локальну базу!',
+                toastNotFound: 'Штрих-код {code} не знайдено у базі!',
+                toastBackupRestored: 'Базу відновлено з автоматичного бекапу!',
+                toastSampleLoaded: 'Завантажено тестовий список із 4 товарів',
+                toastCleared: 'Поточний список очищено',
+                toastImported: 'Імпортовано {n} позицій із {fmt}!',
+                toastTemplateSaved: 'Шаблон CRM «{name}» збережено!',
+                toastTemplateDeleted: 'Шаблон CRM видалено',
+                toastSessionDeleted: 'Запис видалено з архіву',
+                toastPaused: 'Переоблік «{title}» поставлено на паузу!',
+                toastCompleted: 'Переоблік «{title}» завершено та перенесено в архів!',
+                toastResumed: 'Відновлено: «{title}»',
+                toastExportedExcel: 'Звіт переобліку збережено в Excel!',
+                toastExportedStats: 'Статистику збережено у файл Excel!',
+                toastBackupCreated: 'Створено бекап: {file}',
+                toastBackupFailed: 'Не вдалося створити бекап (база порожня?)',
+                toastReserveAdded: '📦 Позначено на бронь: {name}',
+                toastOverstockAdded: 'Додано пересорт: {name}',
+                roleIgnore: '— Ігнорувати',
+                roleName: '🏷️ Назва товару *',
+                roleQty: '🔢 Кількість по базі',
+                rolePrice: '💰 Ціна',
+                roleBarcode: '📊 Штрих-код',
+                roleCodeId: '🆔 ID / Артикул',
+                roleImage: '🖼️ Фото (URL)',
+                roleDesc: '📝 Опис',
+                roleExtra: '➕ Дод. поле (в картку)'
+            },
+            en: {
+                appName: 'Pereoblik PRO',
+                sideScannerLabel: 'Scanner · F2',
+                sideScannerTitle: 'Open fullscreen scanner mode (F2)',
+                activeSubtitleDefault: 'Fast offline inventory system',
+                activeSubtitlePrefix: 'Active: ',
+                tabInventory: 'Stocktake',
+                tabStats: 'Analytics',
+                tabArchive: 'Archive & Pause',
+                tabSettings: 'Settings',
+                headerStatusTitle: 'Scanner & local database status',
+                headerStatusDesktop: 'Offline PC DB',
+                headerStatusBrowser: 'Browser',
+                quickThemeTitle: 'Switch theme (Light / Dark / System)',
+                activeBadge: 'Active stocktake',
+                toolbarEmpty: 'Upload Excel, CSV, TSV, TXT or Word (.docx)',
+                btnUploadFile: 'Upload file',
+                btnPause: '⏸ Pause',
+                btnPauseTitle: 'Save current session on pause',
+                btnFinish: '✅ Archive',
+                btnFinishTitle: 'Complete and move to archive',
+                btnClearTitle: 'Clear list',
+                statProgress: 'Progress',
+                statUnitsSummary: 'Scanned: {fact} of {expected} pcs',
+                statTotalLabel: 'Total items',
+                statTotalHint: 'Show all',
+                statMatchedLabel: 'Matched (0)',
+                statMatchedHint: 'Completed items',
+                statShortageLabel: 'Shortage (−)',
+                statShortageHint: 'Not yet scanned',
+                statOverstockLabel: 'Overstock (+)',
+                statOverstockHint: 'Above expected',
+                scannerLabel: 'Barcode scanner (1 beep = +1 pc)',
+                openFullscreen: 'Fullscreen (F2) ↗',
+                scannerPlaceholder: 'Scan barcode or enter code and press Enter...',
+                btnBeep: 'Scan',
+                searchLabel: '🔍 Search without barcode (name, price, SKU)',
+                btnNewItem: '+ New item',
+                searchPlaceholder: 'Type product name, SKU or price (e.g. 145)...',
+                tableTitle: 'Product list',
+                moveCompletedDown: 'Move matched items to bottom',
+                btnLoadSample: 'Load sample data',
+                thProductName: 'Product name',
+                thPrice: 'Price',
+                thExpected: 'Expected',
+                thFact: 'Scanned',
+                thReserve: '📦 Reserved',
+                thDiff: 'Diff',
+                thStatus: 'Status',
+                filterAll: 'All items',
+                filterMatched: 'Matched (0)',
+                filterShortage: 'Shortage (−)',
+                filterOverstock: 'Overstock (+)',
+                statusShortage: 'Shortage',
+                statusMatched: 'Matched ✓',
+                statusMatchedReserve: '📦 Reserved ({n}) ✓',
+                statusOverstock: 'Overstock',
+                reserveNote: '🚚 Reserved / shipping: {n} pcs',
+                btnReserve: '📦 +Reserve',
+                btnHide: '▲ Hide',
+                btnDetails: '▼ Details',
+                btnFullCard: '📄 Full card',
+                noShortData: 'No short details',
+                emptyTableTitle: 'Stocktake list is empty',
+                emptyTableHint: 'Click <b>“Upload file”</b> above (Excel, CSV, TSV, TXT or Word .docx), resume a session from <b>“Archive & Pause”</b>, or load sample data.',
+                currency: 'UAH',
+                stTotalSessionsLabel: 'Total stocktakes',
+                stSessionsBreakdown: 'Completed: {c} · Paused: {p}',
+                stTotalPicksLabel: 'Total scanned units',
+                stAllTime: 'All-time total',
+                stUniqueLabel: 'Unique products',
+                stUniqueHint: 'Items with scans',
+                stExportLabel: 'Export',
+                btnExportStats: '📥 Export analytics to Excel',
+                stTableTitle: '📊 Scan analytics per product',
+                stTableSubtitle: 'Includes completed sessions, paused sessions, and the active list',
+                stFilterPlaceholder: 'Filter by name or barcode...',
+                thBarcode: 'Barcode',
+                thSessionsCount: 'In sessions',
+                thTotalPicked: 'Total scanned (pcs)',
+                thInclReserve: 'Incl. Reserved (pcs)',
+                thEstSum: 'Est. amount',
+                stEmpty: 'No scanned items yet for analytics.',
+                noBarcode: 'no code',
+                archTitle: 'Stocktake archive & paused sessions',
+                archSubtitle: 'Switch quickly between <b>Paused</b> and <b>Completed</b> stocktakes. All data is saved locally on your computer.',
+                btnSaveSnapshot: '💾 Save current state',
+                btnManageDb: '⚙️ Database & backups',
+                archAll: 'All',
+                archPaused: '⏸ Paused',
+                archCompleted: '✅ Completed',
+                archRecords: '{n} records',
+                archEmpty: 'No records in this section yet.',
+                archStatusPaused: '⏸ Paused',
+                archStatusCompleted: '✅ Completed',
+                archUpdated: 'Updated:',
+                archMatched: 'Matched:',
+                archPicked: 'Scanned:',
+                btnResume: '▶ Resume',
+                btnOpenCopy: '📂 Open copy',
+                btnDelete: 'Delete',
+                setLangTitle: '🌐 Interface language / Мова інтерфейсу',
+                setLangSubtitle: 'Choose app language. Saved locally alongside your other settings.',
+                setDbTitle: '💾 Local database',
+                setDbSubtitle: 'Atomic .tmp writes + automatic daily backups',
+                btnOpenDataFolder: '📁 Open data folder',
+                setDbPath: 'DB path:',
+                setDbSize: 'File size:',
+                setLastBackup: 'Last backup:',
+                setKeepBackups: 'Keep backups:',
+                btnBackupNow: '🛡️ Create backup now',
+                setBackupsListTitle: 'Automatic backups list',
+                btnExportDb: '📁 Export DB (.json)',
+                btnImportDb: '📂 Import DB (.json)',
+                setThemeTitle: '🎨 Appearance theme',
+                setThemeSubtitle: 'Choose an interface theme comfortable for warehouse or store lighting',
+                themeLight: 'Light',
+                themeDark: 'Dark',
+                themeSystem: 'System',
+                setSoundTitle: '🔊 Scanner sound cues',
+                setSoundSubtitle: 'Web Audio API (works offline with no audio files)',
+                setSoundEnabled: 'Enabled',
+                setSoundVolume: 'Sound volume',
+                setCrmTitle: '🧩 CRM column mapping rules & templates',
+                setCrmSubtitle: 'When importing any file (1C, BAS, Torgsoft, Poster, KeepinCRM, KeyCRM, SalesDrive, Rozetka, Prom, Shopify, Word .docx), columns are auto-detected and can be saved as reusable templates.',
+                noTemplates: 'No saved templates yet. Create them in the file import dialog (“Save template”).',
+                noBackups: 'No backups created yet.',
+                backupsDesktopOnly: 'Automatic backups are available in the Windows desktop app (.exe).',
+                btnRestore: 'Restore',
+                dbNotCreated: 'not created yet',
+                dbNoBackup: 'none',
+                mapBadge: 'Import wizard',
+                mapHeaderRow: 'Header row:',
+                mapTemplate: 'CRM template:',
+                mapAutoDetect: '✨ Auto-detect (smart analysis)',
+                mapTemplatePlaceholder: 'CRM name (e.g. KeyCRM)',
+                btnSaveTemplate: '💾 Save template',
+                btnImportItems: '✅ Import items',
+                mapMetaText: 'Format: {fmt} · Rows found: {rows} · Verify column assignments before importing',
+                mapReadyHint: '✓ Ready to import! Mapped columns: {n}',
+                mapNeedNameHint: '⚠️ Select a column for “🏷️ Product name *”',
+                mapRowPrefix: 'Row',
+                mapColPrefix: 'Column',
+                blindTitle: 'Fast blind scanning mode',
+                btnCloseEsc: '✕ Close (Esc)',
+                blindReady: 'Ready to scan',
+                blindReadySub: 'Scan a barcode or type a product name / price below',
+                blindPlaceholder: 'Scan barcode or type name / price...',
+                blindNotFound: '🚨 Not found in list!',
+                blindBarcodeLabel: 'Barcode: {code}',
+                blindMatched: '✅ MATCHED (0)!',
+                blindOverstock: '⚠️ OVERSTOCK (+{diff})',
+                blindLeft: 'Remaining: {diff} pcs',
+                blindFactLine: 'Scanned: {fact} of {exp} · {status}',
+                addModalTitle: 'Add new item (Overstock)',
+                addModalDesc: 'This barcode is not in the list. You can add it as overstock (+1 pc).',
+                lblBarcode: 'Barcode',
+                lblItemName: 'Product name *',
+                phItemName: 'Enter product name...',
+                lblItemPrice: 'Price (UAH)',
+                btnAddPlusOne: 'Add (+1)',
+                clearModalTitle: 'Clear current workspace?',
+                clearModalDesc: 'To save your progress first, click “⏸ Pause”.',
+                btnClear: 'Clear',
+                btnCancel: 'Cancel',
+                btnClose: 'Close',
+                cardBadge: 'Product card',
+                cardSpecsTitle: 'All specifications & description from file',
+                cardNoPhoto: 'No photo',
+                cardNoSpecs: 'No additional specifications.',
+                btnAddPickCard: '+1 scan for this item',
+                cardStockBadge: 'Expected: {exp} · Scanned: {fact}',
+                cardPriceBadge: 'Price: {price} UAH',
+                searchNothing: 'Nothing found for “{q}”',
+                searchPlusPick: '+1 scan',
+                toastSaved: '💾 Data saved to local database!',
+                toastNotFound: 'Barcode {code} not found in list!',
+                toastBackupRestored: 'Database restored from automatic backup!',
+                toastSampleLoaded: 'Loaded sample list with 4 items',
+                toastCleared: 'Current list cleared',
+                toastImported: 'Imported {n} items from {fmt}!',
+                toastTemplateSaved: 'CRM template “{name}” saved!',
+                toastTemplateDeleted: 'CRM template deleted',
+                toastSessionDeleted: 'Record removed from archive',
+                toastPaused: 'Stocktake “{title}” paused!',
+                toastCompleted: 'Stocktake “{title}” completed and archived!',
+                toastResumed: 'Resumed: “{title}”',
+                toastExportedExcel: 'Stocktake report exported to Excel!',
+                toastExportedStats: 'Analytics exported to Excel!',
+                toastBackupCreated: 'Backup created: {file}',
+                toastBackupFailed: 'Failed to create backup (empty database?)',
+                toastReserveAdded: '📦 Marked as reserved: {name}',
+                toastOverstockAdded: 'Overstock added: {name}',
+                roleIgnore: '— Ignore',
+                roleName: '🏷️ Product name *',
+                roleQty: '🔢 Expected qty',
+                rolePrice: '💰 Price',
+                roleBarcode: '📊 Barcode',
+                roleCodeId: '🆔 ID / SKU',
+                roleImage: '🖼️ Photo (URL)',
+                roleDesc: '📝 Description',
+                roleExtra: '➕ Extra field (card)'
+            }
+        };
+
+        function getLang() {
+            return appSettings.lang === 'en' ? 'en' : 'uk';
+        }
+
+        function t(key, vars = {}) {
+            const lang = getLang();
+            let str = (I18N[lang] && I18N[lang][key]) || (I18N.uk && I18N.uk[key]) || key;
+            Object.entries(vars).forEach(([k, v]) => {
+                str = str.replace(new RegExp(`\\{${k}\\}`, 'g'), String(v));
+            });
+            return str;
+        }
+
+        function applyLanguage() {
+            const lang = getLang();
+            document.documentElement.lang = lang;
+            document.title = t('appName');
+
+            document.querySelectorAll('[data-i18n]').forEach(el => {
+                el.textContent = t(el.getAttribute('data-i18n'));
+            });
+            document.querySelectorAll('[data-i18n-html]').forEach(el => {
+                el.innerHTML = t(el.getAttribute('data-i18n-html'));
+            });
+            document.querySelectorAll('[data-i18n-placeholder]').forEach(el => {
+                el.setAttribute('placeholder', t(el.getAttribute('data-i18n-placeholder')));
+            });
+            document.querySelectorAll('[data-i18n-title]').forEach(el => {
+                el.setAttribute('title', t(el.getAttribute('data-i18n-title')));
+            });
+
+            // Quick header language indicator
+            const quickLbl = document.getElementById('quickLangLabel');
+            if (quickLbl) quickLbl.textContent = lang === 'en' ? '🇬🇧 EN' : '🇺🇦 UA';
+
+            // Settings language buttons
+            const ukBtn = document.getElementById('langBtnUk');
+            const enBtn = document.getElementById('langBtnEn');
+            const activeCls = 'btn-interactive p-3 rounded-xl border-2 border-blue-500 bg-blue-500/12 text-blue-600 dark:text-blue-300 text-center text-xs font-extrabold cursor-pointer';
+            const inactiveCls = 'btn-interactive p-3 rounded-xl border border-theme bg-muted-theme text-sub text-center text-xs font-bold cursor-pointer';
+            if (ukBtn) ukBtn.className = lang === 'uk' ? activeCls : inactiveCls;
+            if (enBtn) enBtn.className = lang === 'en' ? activeCls : inactiveCls;
+
+            // Theme button labels inside Settings
+            const themeLabels = {
+                themeBtnLight: ['☀️', t('themeLight')],
+                themeBtnDark: ['🌙', t('themeDark')],
+                themeBtnSystem: ['💻', t('themeSystem')]
+            };
+            Object.entries(themeLabels).forEach(([id, [ico, label]]) => {
+                const el = document.getElementById(id);
+                if (el) el.innerHTML = `<div class="text-xl mb-1">${ico}</div>${label}`;
+            });
+
+            // Sync dynamic FIELD_OPTIONS labels
+            const roleMap = {
+                ignore: 'roleIgnore', name: 'roleName', expectedQty: 'roleQty',
+                price: 'rolePrice', barcode: 'roleBarcode', productCodeId: 'roleCodeId',
+                imageUrl: 'roleImage', description: 'roleDesc', extra: 'roleExtra'
+            };
+            if (typeof FIELD_OPTIONS !== 'undefined') {
+                FIELD_OPTIONS.forEach(opt => { if (roleMap[opt.value]) opt.label = t(roleMap[opt.value]); });
+            }
+
+            // Re-render active filter badge & views
+            const badge = document.getElementById('activeFilterBadge');
+            if (badge) {
+                const fMap = { all: 'filterAll', matched: 'filterMatched', shortage: 'filterShortage', overstock: 'filterOverstock' };
+                badge.textContent = t(fMap[currentFilter] || 'filterAll');
+            }
+            const headerLbl = document.getElementById('headerStatusLabel');
+            if (headerLbl) headerLbl.textContent = isDesktopApp ? t('headerStatusDesktop') : t('headerStatusBrowser');
+
+            if (typeof renderAll === 'function') renderAll();
+            if (activeTabName === 'stats' && typeof renderStatsWorkspace === 'function') renderStatsWorkspace();
+            if (activeTabName === 'archive' && typeof renderArchiveWorkspace === 'function') renderArchiveWorkspace();
+            if (activeTabName === 'settings' && typeof renderSettingsWorkspace === 'function') renderSettingsWorkspace();
+            if (!document.getElementById('columnMapperModal')?.classList.contains('hidden')) {
+                renderColumnMapperPreview();
+            }
+        }
+
+        function setLanguage(lang) {
+            appSettings.lang = lang === 'en' ? 'en' : 'uk';
+            saveState(true);
+            applyLanguage();
+        }
+
+        function toggleLanguage() {
+            setLanguage(getLang() === 'en' ? 'uk' : 'en');
+        }
+
+        let appSettings = { ...DEFAULT_SETTINGS };
+
+        // Стан майстра імпорту (Column Mapper)
+        let mapperState = {
+            matrix: [],
+            headerRowIndex: 0,
+            mapping: [],
+            fileName: '',
+            fileFormat: ''
+        };
+
+        // Безпечне сховище: Electron атомарна БД / браузер localStorage
+        const isDesktopApp = Boolean(window.desktopAPI && window.desktopAPI.isDesktop);
+        let desktopSaveTimer = null;
+        let desktopDbCache = {};
+
+        const SafeStorage = {
+            memoryFallback: {},
+            set(key, value) {
+                const serialized = JSON.stringify(value);
+                this.memoryFallback[key] = serialized;
+                desktopDbCache[key] = value;
+
+                if (isDesktopApp) {
+                    this.flushDesktopSave();
+                    return true;
+                }
+                try {
+                    window.localStorage.setItem(key, serialized);
+                    return true;
+                } catch (_) {
+                    return false;
+                }
+            },
+            flushDesktopSave(immediate = false) {
+                if (!isDesktopApp) return;
+                const payload = {
+                    app: 'PereoblikPro',
+                    schemaVersion: 3,
+                    updatedAt: new Date().toISOString(),
+                    [STORAGE_ACTIVE_KEY]: desktopDbCache[STORAGE_ACTIVE_KEY] || { meta: currentSessionMeta, items: inventoryItems },
+                    [STORAGE_ARCHIVE_KEY]: desktopDbCache[STORAGE_ARCHIVE_KEY] || savedSessions,
+                    [STORAGE_SETTINGS_KEY]: desktopDbCache[STORAGE_SETTINGS_KEY] || appSettings
+                };
+                if (immediate) {
+                    clearTimeout(desktopSaveTimer);
+                    return window.desktopAPI.saveDatabase(payload);
+                }
+                clearTimeout(desktopSaveTimer);
+                desktopSaveTimer = setTimeout(() => {
+                    window.desktopAPI.saveDatabase(payload).catch(() => {});
+                }, 120);
+            },
+            get(key, defaultValue) {
+                if (isDesktopApp && desktopDbCache[key] !== undefined) {
+                    return desktopDbCache[key];
+                }
+                try {
+                    const raw = window.localStorage.getItem(key);
+                    if (raw !== null) return JSON.parse(raw);
+                } catch (_) {}
+                if (this.memoryFallback[key]) {
+                    try { return JSON.parse(this.memoryFallback[key]); } catch (_) {}
+                }
+                return defaultValue;
+            }
+        };
+
+        function saveState(immediate = false) {
+            SafeStorage.set(STORAGE_ACTIVE_KEY, { meta: currentSessionMeta, items: inventoryItems });
+            SafeStorage.set(STORAGE_ARCHIVE_KEY, savedSessions);
+            SafeStorage.set(STORAGE_SETTINGS_KEY, appSettings);
+            if (isDesktopApp && immediate) {
+                return SafeStorage.flushDesktopSave(true);
+            }
+        }
+
+        async function loadState() {
+            if (isDesktopApp) {
+                try {
+                    const res = await window.desktopAPI.loadDatabase();
+                    if (res && res.ok && res.data) {
+                        desktopDbCache = { ...res.data };
+                        if (res.source && res.source.startsWith('backup:')) {
+                            showToast('Базу відновлено з автоматичного бекапу!', 'warning');
+                        }
+                    } else {
+                        try {
+                            [STORAGE_ACTIVE_KEY, STORAGE_ARCHIVE_KEY, STORAGE_SETTINGS_KEY].forEach(k => {
+                                const oldVal = window.localStorage.getItem(k);
+                                if (oldVal) desktopDbCache[k] = JSON.parse(oldVal);
+                            });
+                        } catch (_) {}
+                    }
+                } catch (err) {
+                    console.error('Desktop loadDatabase error:', err);
+                }
+            }
+
+            const activeData = SafeStorage.get(STORAGE_ACTIVE_KEY, null);
+            if (activeData && Array.isArray(activeData.items)) {
+                inventoryItems = activeData.items;
+                currentSessionMeta = activeData.meta || { id: null, title: '', createdAt: null };
+            }
+            const archiveData = SafeStorage.get(STORAGE_ARCHIVE_KEY, []);
+            if (Array.isArray(archiveData)) savedSessions = archiveData;
+
+            const loadedSettings = SafeStorage.get(STORAGE_SETTINGS_KEY, null);
+            if (loadedSettings && typeof loadedSettings === 'object') {
+                appSettings = { ...DEFAULT_SETTINGS, ...loadedSettings };
+                if (!Array.isArray(appSettings.crmTemplates)) appSettings.crmTemplates = [];
+            }
+        }
+
+        // =========================================================================
+        // 2. ТЕМА ОФОРМЛЕННЯ (LIGHT / DARK / SYSTEM)
+        // =========================================================================
+        const systemDarkMedia = window.matchMedia('(prefers-color-scheme: dark)');
+
+        function applyTheme() {
+            const pref = appSettings.theme || 'light';
+            const useDark = pref === 'dark' || (pref === 'system' && systemDarkMedia.matches);
+            document.documentElement.classList.toggle('dark', useDark);
+
+            const quickIcon = document.getElementById('quickThemeIcon');
+            if (quickIcon) {
+                quickIcon.textContent = pref === 'dark' ? '🌙' : pref === 'system' ? '💻' : '☀️';
+            }
+
+            const btns = {
+                light: document.getElementById('themeBtnLight'),
+                dark: document.getElementById('themeBtnDark'),
+                system: document.getElementById('themeBtnSystem')
+            };
+            Object.entries(btns).forEach(([key, el]) => {
+                if (!el) return;
+                if (key === pref) {
+                    el.className = 'btn-interactive p-3 rounded-xl border-2 border-blue-500 bg-blue-500/12 text-blue-600 dark:text-blue-300 text-center text-xs font-extrabold cursor-pointer';
+                } else {
+                    el.className = 'btn-interactive p-3 rounded-xl border border-theme bg-muted-theme text-sub text-center text-xs font-bold cursor-pointer';
+                }
+            });
+        }
+
+        function cycleTheme() {
+            const order = ['light', 'dark', 'system'];
+            const idx = order.indexOf(appSettings.theme || 'light');
+            updateSetting('theme', order[(idx + 1) % order.length]);
+        }
+
+        systemDarkMedia.addEventListener('change', () => {
+            if (appSettings.theme === 'system') applyTheme();
+        });
+
+        function updateSetting(key, value) {
+            appSettings[key] = value;
+            if (key === 'theme') applyTheme();
+            if (key === 'soundVolume') {
+                const lbl = document.getElementById('settingSoundVolumeLabel');
+                if (lbl) lbl.textContent = `${value}%`;
+            }
+            saveState();
+            if (key === 'backupKeepDays' && isDesktopApp) {
+                window.desktopAPI.createAutoBackup(false, value).then(() => renderSettingsWorkspace());
+            }
+        }
+
+        function onVolumeSliderChange(val) {
+            const num = Math.max(5, Math.min(100, Number(val) || 70));
+            appSettings.soundVolume = num;
+            const lbl = document.getElementById('settingSoundVolumeLabel');
+            if (lbl) lbl.textContent = `${num}%`;
+            saveState();
+        }
+
+        // =========================================================================
+        // 3. ЗВУКОВИЙ ДВИГУН + ЖИВІ СВІТЛОВІ СПАЛАХИ
+        // =========================================================================
+        let audioCtx = null;
+
+        function playBeep(type, forcePlay = false) {
+            if (!forcePlay && appSettings.soundEnabled === false) return;
+            try {
+                const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+                if (!AudioContextClass) return;
+                if (!audioCtx) audioCtx = new AudioContextClass();
+                if (audioCtx.state === 'suspended') audioCtx.resume();
+
+                const volScale = Math.max(0.05, Math.min(1, Number(appSettings.soundVolume || 70) / 100));
+                const peakGain = 0.2 * volScale;
+                const now = audioCtx.currentTime;
+
+                const patterns = {
+                    shortage: [
+                        { freq: 660, delay: 0, dur: 0.07, wave: 'sine' },
+                        { freq: 880, delay: 0.08, dur: 0.09, wave: 'sine' }
+                    ],
+                    complete: [
+                        { freq: 523.25, delay: 0, dur: 0.08, wave: 'triangle' },
+                        { freq: 659.25, delay: 0.08, dur: 0.08, wave: 'triangle' },
+                        { freq: 783.99, delay: 0.16, dur: 0.08, wave: 'triangle' },
+                        { freq: 1046.50, delay: 0.24, dur: 0.18, wave: 'triangle' }
+                    ],
+                    overstock: [
+                        { freq: 920, delay: 0, dur: 0.11, wave: 'sawtooth' },
+                        { freq: 740, delay: 0.12, dur: 0.11, wave: 'sawtooth' },
+                        { freq: 980, delay: 0.24, dur: 0.16, wave: 'sawtooth' }
+                    ],
+                    error: [
+                        { freq: 220, delay: 0, dur: 0.16, wave: 'square' },
+                        { freq: 165, delay: 0.18, dur: 0.24, wave: 'square' }
+                    ]
+                };
+
+                const notes = patterns[type] || patterns.shortage;
+                notes.forEach(note => {
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.type = note.wave;
+                    osc.frequency.setValueAtTime(note.freq, now + note.delay);
+                    gain.gain.setValueAtTime(peakGain, now + note.delay);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + note.delay + note.dur);
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.start(now + note.delay);
+                    osc.stop(now + note.delay + note.dur + 0.02);
+                });
+            } catch (_) {}
+        }
+
+        let flashTimer = null;
+        function triggerScanFlash(status) {
+            const el = document.getElementById('scanFlashOverlay');
+            if (!el) return;
+            clearTimeout(flashTimer);
+            el.className = `flash-${status}`;
+            flashTimer = setTimeout(() => { el.className = ''; }, 320);
+        }
+
+        function animateNumber(elId, newVal) {
+            const el = document.getElementById(elId);
+            if (!el) return;
+            const prev = el.textContent;
+            el.textContent = newVal;
+            if (prev !== String(newVal)) {
+                el.classList.remove('num-pop');
+                void el.offsetWidth;
+                el.classList.add('num-pop');
+            }
+        }
+
+        // =========================================================================
+        // 4. УНІВЕРСАЛЬНИЙ ІМПОРТ (XLSX, XLS, CSV, TSV, TXT, DOCX) + COLUMN MAPPER
+        // =========================================================================
+        const FIELD_OPTIONS = [
+            { value: 'ignore', label: '— Ігнорувати' },
+            { value: 'name', label: '🏷️ Назва товару *' },
+            { value: 'expectedQty', label: '🔢 Кількість по базі' },
+            { value: 'price', label: '💰 Ціна' },
+            { value: 'barcode', label: '📊 Штрих-код' },
+            { value: 'productCodeId', label: '🆔 ID / Артикул' },
+            { value: 'imageUrl', label: '🖼️ Фото (URL)' },
+            { value: 'description', label: '📝 Опис' },
+            { value: 'extra', label: '➕ Дод. поле (в картку)' }
+        ];
+
+        const SYNONYMS = {
+            name: ['назва', 'наименование', 'номенклатура', 'товар', 'найменування', 'name', 'title', 'product', 'item', 'позиція', 'позиция'],
+            expectedQty: ['кількість', 'количество', 'залишок', 'остаток', 'к-сть', 'кол-во', 'qty', 'quantity', 'count', 'stock', 'наявність', 'в наличии', 'склад', 'свободно'],
+            price: ['ціна', 'цена', 'роздріб', 'розница', 'price', 'cost', 'стоимость', 'вартість', 'сума', 'сумма', 'грн'],
+            barcode: ['штрих', 'barcode', 'ean', 'upc', 'gtin', 'штрихкод', 'ш/к', 'bar code'],
+            productCodeId: ['артикул', 'sku', 'код товару', 'код товара', 'product_id', 'vendorcode', 'vendor_code', 'id', 'код', 'номер', 'article'],
+            imageUrl: ['фото', 'зображення', 'картинка', 'image', 'img', 'photo', 'picture', 'посилання на фото', 'url фото', 'ссылка на фото'],
+            description: ['опис', 'описание', 'description', 'desc', 'характеристики', 'коментар', 'примітка', 'note']
+        };
+
+        async function handleFileUpload(event) {
+            const file = event.target.files && event.target.files[0];
+            if (!file) return;
+
+            lastLoadedFileName = file.name.replace(/\.[^/.]+$/, '');
+            const ext = (file.name.split('.').pop() || '').toLowerCase();
+
+            try {
+                let matrix = [];
+                if (ext === 'docx') {
+                    matrix = await parseDocxFile(file);
+                } else if (ext === 'csv' || ext === 'tsv' || ext === 'txt') {
+                    const text = await file.text();
+                    matrix = parseDelimitedText(text, ext === 'tsv' ? '\t' : null);
+                } else {
+                    if (typeof XLSX === 'undefined') {
+                        showToast('Бібліотека Excel не завантажена!', 'error');
+                        return;
+                    }
+                    const buffer = await file.arrayBuffer();
+                    const workbook = XLSX.read(new Uint8Array(buffer), { type: 'array' });
+                    const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+                    matrix = XLSX.utils.sheet_to_json(firstSheet, { header: 1, defval: '' });
+                }
+
+                // Фільтруємо повністю порожні рядки
+                matrix = matrix
+                    .map(row => Array.isArray(row) ? row.map(c => (c === null || c === undefined) ? '' : String(c).trim()) : [])
+                    .filter(row => row.some(c => c !== ''));
+
+                if (!matrix.length) {
+                    showToast('Файл порожній або таблицю не знайдено!', 'warning');
+                    return;
+                }
+
+                openColumnMapper(matrix, file.name, ext.toUpperCase());
+            } catch (err) {
+                console.error(err);
+                showToast('Не вдалося прочитати файл: ' + (err.message || 'перевірте формат'), 'error');
+            } finally {
+                event.target.value = '';
+            }
+        }
+
+        function parseDelimitedText(text, forcedDelimiter = null) {
+            const cleanText = String(text || '').replace(/^\uFEFF/, '');
+            const lines = cleanText.split(/\r?\n/).filter(l => l.trim().length > 0);
+            if (!lines.length) return [];
+
+            // Автовизначення роздільника
+            let delim = forcedDelimiter;
+            if (!delim) {
+                const sample = lines.slice(0, 5).join('\n');
+                const candidates = [';', '\t', ',', '|'];
+                let best = ';', bestScore = -1;
+                candidates.forEach(c => {
+                    const count = sample.split(c).length - 1;
+                    if (count > bestScore) { bestScore = count; best = c; }
+                });
+                delim = best;
+            }
+
+            // Якщо є SheetJS — використовуємо для коректних лапок у CSV/TSV
+            if (typeof XLSX !== 'undefined' && delim !== '|') {
+                const wb = XLSX.read(cleanText, { type: 'string', FS: delim });
+                const ws = wb.Sheets[wb.SheetNames[0]];
+                return XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' });
+            }
+
+            return lines.map(line => line.split(delim).map(cell => cell.replace(/^"|"$/g, '').trim()));
+        }
+
+        async function parseDocxFile(file) {
+            if (typeof JSZip === 'undefined') {
+                throw new Error('Локальна бібліотека JSZip не знайдена');
+            }
+            const buffer = await file.arrayBuffer();
+            const zip = await JSZip.loadAsync(buffer);
+            const docXmlFile = zip.file('word/document.xml');
+            if (!docXmlFile) {
+                throw new Error('Некоректний файл Word (.docx)');
+            }
+            const xmlText = await docXmlFile.async('text');
+            const parser = new DOMParser();
+            const xmlDoc = parser.parseFromString(xmlText, 'application/xml');
+
+            // Спочатку шукаємо таблиці (<w:tbl>) — беремо найбільшу
+            const tables = Array.from(xmlDoc.getElementsByTagName('w:tbl'));
+            if (tables.length > 0) {
+                let bestMatrix = [];
+                tables.forEach(tbl => {
+                    const rows = Array.from(tbl.getElementsByTagName('w:tr'));
+                    const tblMatrix = rows.map(tr => {
+                        const cells = Array.from(tr.getElementsByTagName('w:tc'));
+                        return cells.map(tc => {
+                            const paragraphs = Array.from(tc.getElementsByTagName('w:p'));
+                            return paragraphs.map(p => {
+                                const texts = Array.from(p.getElementsByTagName('w:t'));
+                                return texts.map(t => t.textContent || '').join('');
+                            }).join(' ').replace(/\s+/g, ' ').trim();
+                        });
+                    }).filter(r => r.some(c => c !== ''));
+                    if (tblMatrix.length > bestMatrix.length) {
+                        bestMatrix = tblMatrix;
+                    }
+                });
+                if (bestMatrix.length > 0) return bestMatrix;
+            }
+
+            // Якщо таблиць немає — пробуємо абзаци з роздільниками (; / \t / |)
+            const paragraphs = Array.from(xmlDoc.getElementsByTagName('w:p'))
+                .map(p => Array.from(p.getElementsByTagName('w:t')).map(t => t.textContent || '').join('').trim())
+                .filter(Boolean);
+            if (paragraphs.length > 0) {
+                return parseDelimitedText(paragraphs.join('\n'));
+            }
+            return [];
+        }
+
+        function detectHeaderRowIndex(matrix) {
+            let bestRow = 0;
+            let bestScore = -1;
+            const limit = Math.min(matrix.length, 20);
+            for (let r = 0; r < limit; r++) {
+                const row = matrix[r] || [];
+                let score = 0;
+                const nonEmpty = row.filter(c => String(c).trim() !== '').length;
+                row.forEach(cell => {
+                    const t = String(cell || '').toLowerCase().trim();
+                    if (!t || t.length > 40) return;
+                    Object.values(SYNONYMS).forEach(list => {
+                        if (list.some(k => t === k || t.includes(k))) score += 3;
+                    });
+                });
+                // Штраф за рядок із переважно числами
+                if (nonEmpty >= 2 && score > bestScore) {
+                    bestScore = score;
+                    bestRow = r;
+                }
+            }
+            return bestScore > 0 ? bestRow : 0;
+        }
+
+        function autoDetectColumnMapping(matrix, headerRowIndex) {
+            const headerRow = matrix[headerRowIndex] || [];
+            const colCount = Math.max(headerRow.length, ...matrix.slice(headerRowIndex + 1, headerRowIndex + 15).map(r => r.length));
+            const mapping = new Array(colCount).fill('ignore');
+            const used = new Set();
+
+            // 1) Словник синонімів за заголовками
+            for (let c = 0; c < colCount; c++) {
+                const h = String(headerRow[c] || '').toLowerCase().trim();
+                if (!h) continue;
+                for (const field of ['barcode', 'imageUrl', 'productCodeId', 'expectedQty', 'price', 'name', 'description']) {
+                    if (used.has(field)) continue;
+                    if (SYNONYMS[field].some(k => h === k || h.includes(k))) {
+                        mapping[c] = field;
+                        used.add(field);
+                        break;
+                    }
+                }
+            }
+
+            // 2) Аналіз вмісту комірок (heuristics) для нерозпізнаних стовпців
+            const sampleRows = matrix.slice(headerRowIndex + 1, headerRowIndex + 18);
+            for (let c = 0; c < colCount; c++) {
+                if (mapping[c] !== 'ignore') continue;
+                const vals = sampleRows.map(r => String(r[c] || '').trim()).filter(Boolean);
+                if (!vals.length) continue;
+
+                const imageRatio = vals.filter(v => /^https?:\/\/.+\.(jpg|jpeg|png|webp|gif|svg)/i.test(v) || (/^https?:\/\//i.test(v) && /img|image|photo|cdn/i.test(v))).length / vals.length;
+                if (imageRatio >= 0.5 && !used.has('imageUrl')) {
+                    mapping[c] = 'imageUrl'; used.add('imageUrl'); continue;
+                }
+
+                const barcodeRatio = vals.filter(v => /^\d{8,14}$/.test(v)).length / vals.length;
+                if (barcodeRatio >= 0.5 && !used.has('barcode')) {
+                    mapping[c] = 'barcode'; used.add('barcode'); continue;
+                }
+
+                const priceRatio = vals.filter(v => /^(?:\d{1,6}[.,]\d{1,2}|\d+(?:[.,]\d+)?\s*(?:грн|₴|\$|€))$/i.test(v.replace(/\s+/g, ' '))).length / vals.length;
+                if (priceRatio >= 0.5 && !used.has('price')) {
+                    mapping[c] = 'price'; used.add('price'); continue;
+                }
+
+                const qtyRatio = vals.filter(v => /^\d{1,5}$/.test(v) && Number(v) < 50000).length / vals.length;
+                if (qtyRatio >= 0.6 && !used.has('expectedQty')) {
+                    mapping[c] = 'expectedQty'; used.add('expectedQty'); continue;
+                }
+
+                const avgLen = vals.reduce((s, v) => s + v.length, 0) / vals.length;
+                const hasLetters = vals.filter(v => /[a-zA-Zа-яА-ЯіІїЇєЄґҐ]/.test(v)).length / vals.length;
+                if (hasLetters >= 0.7 && avgLen >= 10 && avgLen <= 120 && !used.has('name')) {
+                    mapping[c] = 'name'; used.add('name'); continue;
+                }
+                if (hasLetters >= 0.7 && avgLen > 120 && !used.has('description')) {
+                    mapping[c] = 'description'; used.add('description'); continue;
+                }
+
+                // Невідомі корисні стовпці — зберігаємо під кнопку «Деталі»
+                mapping[c] = 'extra';
+            }
+
+            return mapping;
+        }
+
+        function openColumnMapper(matrix, fileName, fileFormat) {
+            const headerRowIndex = detectHeaderRowIndex(matrix);
+            const mapping = autoDetectColumnMapping(matrix, headerRowIndex);
+
+            mapperState = { matrix, headerRowIndex, mapping, fileName, fileFormat };
+
+            // Заповнюємо список вибору рядка заголовків (перші 10)
+            const hSelect = document.getElementById('mapperHeaderRowSelect');
+            if (hSelect) {
+                const maxRows = Math.min(10, matrix.length);
+                hSelect.innerHTML = Array.from({ length: maxRows }, (_, i) => {
+                    const preview = (matrix[i] || []).filter(Boolean).slice(0, 3).join(' · ').slice(0, 42);
+                    return `<option value="${i}" ${i === headerRowIndex ? 'selected' : ''}>Рядок ${i + 1}: ${escapeHtml(preview || '—')}</option>`;
+                }).join('');
+            }
+
+            // Список збережених CRM шаблонів
+            const tSelect = document.getElementById('mapperTemplateSelect');
+            if (tSelect) {
+                tSelect.innerHTML = `<option value="">${t('mapAutoDetect')}</option>` +
+                    (appSettings.crmTemplates || []).map(t => `<option value="${escapeHtml(t.id)}">🧩 ${escapeHtml(t.name)}</option>`).join('');
+            }
+
+            // Автопідстановка шаблону, якщо заголовки збігаються
+            const sig = (matrix[headerRowIndex] || []).map(s => String(s).toLowerCase().trim()).join('|');
+            const matchedTpl = (appSettings.crmTemplates || []).find(t => t.headersSignature === sig);
+            if (matchedTpl && Array.isArray(matchedTpl.mapping)) {
+                mapperState.mapping = matchedTpl.mapping.slice(0, mapping.length);
+                if (tSelect) tSelect.value = matchedTpl.id;
+            }
+
+            document.getElementById('mapperFileTitle').textContent = fileName;
+            document.getElementById('mapperMetaText').textContent =
+                t('mapMetaText', { fmt: fileFormat, rows: matrix.length });
+            document.getElementById('mapperSaveTemplateName').value = '';
+
+            renderColumnMapperPreview();
+            document.getElementById('columnMapperModal').classList.remove('hidden');
+        }
+
+        function closeColumnMapper() {
+            document.getElementById('columnMapperModal').classList.add('hidden');
+        }
+
+        function onMapperHeaderRowChange(newIdx) {
+            mapperState.headerRowIndex = newIdx;
+            mapperState.mapping = autoDetectColumnMapping(mapperState.matrix, newIdx);
+            renderColumnMapperPreview();
+        }
+
+        function applySelectedCrmTemplate(tplId) {
+            if (!tplId) {
+                mapperState.mapping = autoDetectColumnMapping(mapperState.matrix, mapperState.headerRowIndex);
+            } else {
+                const tpl = (appSettings.crmTemplates || []).find(t => t.id === tplId);
+                if (tpl && Array.isArray(tpl.mapping)) {
+                    const colCount = mapperState.mapping.length;
+                    mapperState.mapping = Array.from({ length: colCount }, (_, c) => tpl.mapping[c] || 'ignore');
+                }
+            }
+            renderColumnMapperPreview();
+        }
+
+        function onMapperColumnRoleChange(colIdx, role) {
+            // Допускаємо тільки один основний стовпець для унікальних полів (крім ignore/extra)
+            if (role !== 'ignore' && role !== 'extra') {
+                mapperState.mapping = mapperState.mapping.map((r, i) => (i !== colIdx && r === role) ? 'extra' : r);
+            }
+            mapperState.mapping[colIdx] = role;
+            renderColumnMapperPreview();
+        }
+
+        function renderColumnMapperPreview() {
+            const { matrix, headerRowIndex, mapping } = mapperState;
+            const headers = matrix[headerRowIndex] || [];
+            const previewRows = matrix.slice(headerRowIndex + 1, headerRowIndex + 9);
+            const colCount = mapping.length;
+
+            const thead = document.getElementById('mapperPreviewHead');
+            const tbody = document.getElementById('mapperPreviewBody');
+
+            thead.innerHTML = `
+                <tr class="bg-thead-theme border-b border-theme">
+                    <th class="p-2.5 text-dim font-mono w-10">#</th>
+                    ${Array.from({ length: colCount }, (_, c) => {
+                        const role = mapping[c] || 'ignore';
+                        const isAssigned = role !== 'ignore' && role !== 'extra';
+                        const hName = headers[c] || `Стовпець ${c + 1}`;
+                        return `
+                            <th class="p-2.5 min-w-[165px] align-top border-l border-theme">
+                                <div class="text-[11px] font-bold text-sub truncate mb-1.5" title="${escapeHtml(hName)}">${escapeHtml(hName)}</div>
+                                <select onchange="onMapperColumnRoleChange(${c}, this.value)" class="w-full px-2 py-1.5 rounded-lg text-[11px] font-bold outline-none border ${isAssigned ? 'border-blue-500 bg-blue-500/10 text-blue-700 dark:text-blue-300' : 'border-theme bg-muted-theme text-sub'}">
+                                    ${FIELD_OPTIONS.map(opt => `<option value="${opt.value}" ${opt.value === role ? 'selected' : ''}>${opt.label}</option>`).join('')}
+                                </select>
+                            </th>
+                        `;
+                    }).join('')}
+                </tr>
+            `;
+
+            tbody.innerHTML = previewRows.map((row, rIdx) => `
+                <tr class="hover:bg-blue-500/5">
+                    <td class="p-2 text-dim font-mono">${rIdx + 1}</td>
+                    ${Array.from({ length: colCount }, (_, c) => {
+                        const val = String(row[c] || '');
+                        return `<td class="p-2 border-l border-theme max-w-[200px] truncate text-main" title="${escapeHtml(val)}">${escapeHtml(val || '—')}</td>`;
+                    }).join('')}
+                </tr>
+            `).join('');
+
+            const hasName = mapping.includes('name');
+            const hint = document.getElementById('mapperValidationHint');
+            if (hint) {
+                if (hasName) {
+                    const mappedCount = mapping.filter(r => r !== 'ignore').length;
+                    hint.innerHTML = `<span class="text-emerald-600 dark:text-emerald-400">${t('mapReadyHint', { n: mappedCount })}</span>`;
+                } else {
+                    hint.innerHTML = `<span class="text-rose-600 dark:text-rose-400">${t('mapNeedNameHint')}</span>`;
+                }
+            }
+        }
+
+        function saveCurrentMapperAsTemplate() {
+            const nameInput = document.getElementById('mapperSaveTemplateName');
+            const name = (nameInput?.value || '').trim();
+            if (!name) {
+                showToast('Введіть назву шаблону (напр. KeyCRM, Торгсофт, Prom)', 'warning');
+                return;
+            }
+            const sig = (mapperState.matrix[mapperState.headerRowIndex] || [])
+                .map(s => String(s).toLowerCase().trim()).join('|');
+
+            const tpl = {
+                id: 'tpl_' + Date.now(),
+                name,
+                headersSignature: sig,
+                mapping: [...mapperState.mapping],
+                createdAt: new Date().toISOString()
+            };
+            if (!Array.isArray(appSettings.crmTemplates)) appSettings.crmTemplates = [];
+            appSettings.crmTemplates.unshift(tpl);
+            saveState();
+
+            const tSelect = document.getElementById('mapperTemplateSelect');
+            if (tSelect) {
+                tSelect.innerHTML = `<option value="">${t('mapAutoDetect')}</option>` +
+                    appSettings.crmTemplates.map(t => `<option value="${escapeHtml(t.id)}">🧩 ${escapeHtml(t.name)}</option>`).join('');
+                tSelect.value = tpl.id;
+            }
+            nameInput.value = '';
+            playBeep('complete');
+            showToast(t('toastTemplateSaved', { name }), 'success');
+        }
+
+        function confirmColumnMapperImport() {
+            const { matrix, headerRowIndex, mapping } = mapperState;
+            const nameIdx = mapping.indexOf('name');
+            if (nameIdx === -1) {
+                showToast('Обов’язково вкажіть стовпець «Назва товару»!', 'warning');
+                return;
+            }
+
+            const qtyIdx = mapping.indexOf('expectedQty');
+            const priceIdx = mapping.indexOf('price');
+            const barcodeIdx = mapping.indexOf('barcode');
+            const idIdx = mapping.indexOf('productCodeId');
+            const imageIdx = mapping.indexOf('imageUrl');
+            const descIdx = mapping.indexOf('description');
+
+            const headers = matrix[headerRowIndex] || [];
+            const skipWords = ['разом', 'итого', 'всього', 'всего', 'total', 'підсумок'];
+            const parsedItems = [];
+
+            for (let r = headerRowIndex + 1; r < matrix.length; r++) {
+                const row = matrix[r];
+                if (!Array.isArray(row) || row.every(c => String(c || '').trim() === '')) continue;
+
+                const rawName = String(row[nameIdx] || '').trim();
+                if (!rawName) continue;
+                if (skipWords.some(w => rawName.toLowerCase() === w || rawName.toLowerCase().startsWith(w + ':'))) continue;
+
+                const expectedQty = qtyIdx !== -1 ? Math.max(0, Math.round(cleanNumberValue(row[qtyIdx]))) : 0;
+                const price = priceIdx !== -1 ? cleanNumberValue(row[priceIdx]) : 0;
+                const barcode = barcodeIdx !== -1 ? cleanBarcodeValue(row[barcodeIdx]) : '';
+                const productCodeId = idIdx !== -1 ? String(row[idIdx] || '').trim() : '';
+                let imageUrl = imageIdx !== -1 ? String(row[imageIdx] || '').trim() : '';
+
+                const extraDetails = {};
+                if (descIdx !== -1 && String(row[descIdx] || '').trim()) {
+                    extraDetails['Опис'] = String(row[descIdx]).trim();
+                }
+
+                mapping.forEach((role, cIdx) => {
+                    if (role !== 'extra') return;
+                    const val = String(row[cIdx] || '').trim();
+                    if (!val) return;
+                    if (!imageUrl && /^https?:\/\/.+\.(jpg|jpeg|png|webp|gif|svg)/i.test(val)) {
+                        imageUrl = val;
+                        return;
+                    }
+                    const label = String(headers[cIdx] || `Параметр ${cIdx + 1}`).trim();
+                    extraDetails[label] = val;
+                });
+
+                parsedItems.push({
+                    id: 'item_' + Date.now() + '_' + r,
+                    barcode,
+                    productCodeId,
+                    imageUrl,
+                    name: rawName,
+                    expectedQty,
+                    scannedQty: 0,
+                    reservedQty: 0,
+                    price,
+                    extraDetails
+                });
+            }
+
+            if (!parsedItems.length) {
+                showToast('Не знайдено жодного товару для імпорту.', 'warning');
+                return;
+            }
+
+            inventoryItems = parsedItems;
+            currentSessionMeta = {
+                id: 'sess_' + Date.now(),
+                title: lastLoadedFileName || `Переоблік від ${new Date().toLocaleString('uk-UA')}`,
+                createdAt: new Date().toISOString()
+            };
+            currentFilter = 'all';
+            lastScannedId = null;
+            expandedDetailsIds.clear();
+
+            closeColumnMapper();
+            saveState(true);
+            renderAll();
+            playBeep('complete');
+            triggerScanFlash('matched');
+            showToast(t('toastImported', { n: parsedItems.length, fmt: mapperState.fileFormat }), 'success');
+            focusScanner();
+        }
+
+        function cleanNumberValue(val) {
+            if (typeof val === 'number') return isNaN(val) ? 0 : val;
+            if (!val) return 0;
+            const cleaned = String(val).replace(/\s+/g, '').replace(',', '.').replace(/[^0-9.-]/g, '');
+            const num = parseFloat(cleaned);
+            return isNaN(num) ? 0 : num;
+        }
+
+        function cleanBarcodeValue(val) {
+            if (val === null || val === undefined) return '';
+            let str = String(val).trim();
+            if (str.endsWith('.0')) str = str.slice(0, -2);
+            return str;
+        }
+
+        function makeOfflinePlaceholderSvg(label, bg = '#e2e8f0', fg = '#475569') {
+            const safe = String(label || 'Фото').replace(/[<>&"']/g, '');
+            const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="240" height="240" viewBox="0 0 240 240"><rect width="240" height="240" fill="${bg}"/><text x="50%" y="50%" dominant-baseline="middle" text-anchor="middle" font-family="Inter,Segoe UI,sans-serif" font-size="24" font-weight="700" fill="${fg}">${safe}</text></svg>`;
+            return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+        }
+
+        function loadSampleTestItems() {
+            inventoryItems = [
+                {
+                    id: 't1', barcode: '4820001112223', productCodeId: 'ART-1045',
+                    imageUrl: makeOfflinePlaceholderSvg('Vitamin D3', '#e0f2fe', '#0369a1'),
+                    name: 'Вітамін D3 2000 МО капсули №60', expectedQty: 3, scannedQty: 0, reservedQty: 0, price: 320,
+                    extraDetails: { 'Категорія': 'Вітаміни та БАДи', 'Полиця': 'А-12', 'Виробник': 'NutriCare' }
+                },
+                {
+                    id: 't2', barcode: '4820004445556', productCodeId: 'ART-1088',
+                    imageUrl: makeOfflinePlaceholderSvg('Omega-3', '#ede9fe', '#5b21b6'),
+                    name: 'Омега-3 Преміум 1000 мг №90', expectedQty: 2, scannedQty: 0, reservedQty: 0, price: 540,
+                    extraDetails: { 'Категорія': 'Жирні кислоти', 'Полиця': 'А-14', 'Фасування': '90 капс.' }
+                },
+                {
+                    id: 't3', barcode: '4820007778889', productCodeId: 'ART-1102',
+                    imageUrl: makeOfflinePlaceholderSvg('Magnesium B6', '#dcfce7', '#15803d'),
+                    name: 'Магній B6 Антистрес таблетки №50', expectedQty: 5, scannedQty: 0, reservedQty: 0, price: 215,
+                    extraDetails: { 'Категорія': 'Мінерали', 'Полиця': 'Б-03', 'Термін до': '11.2027' }
+                },
+                {
+                    id: 't4', barcode: '', productCodeId: 'ART-1290',
+                    imageUrl: makeOfflinePlaceholderSvg('Herbal Tea', '#fef3c7', '#b45309'),
+                    name: 'Чай трав’яний Карпатський збір 100г (без штрих-коду)', expectedQty: 4, scannedQty: 0, reservedQty: 0, price: 95,
+                    extraDetails: { 'Категорія': 'Фіточаї', 'Полиця': 'В-01', 'Примітка': 'Ручний пошук' }
+                }
+            ];
+            currentSessionMeta = { id: 'sess_' + Date.now(), title: 'Тестовий переоблік', createdAt: new Date().toISOString() };
+            currentFilter = 'all';
+            lastScannedId = null;
+            saveState();
+            renderAll();
+            playBeep('shortage');
+            showToast(t('toastSampleLoaded'), 'info');
+            focusScanner();
+        }
+
+        // =========================================================================
+        // 5. СТАТУСИ, СКАНЕР, БРОНЬ ТА ФІЛЬТРИ
+        // =========================================================================
+        function getItemStatus(item) {
+            const expected = Number(item.expectedQty || 0);
+            const totalFact = Number(item.scannedQty || 0) + Number(item.reservedQty || 0);
+            if (totalFact === expected) return 'matched';
+            if (totalFact > expected) return 'overstock';
+            return 'shortage';
+        }
+
+        function setFilter(filterName) {
+            currentFilter = filterName || 'all';
+            const labels = {
+                all: t('filterAll'),
+                matched: t('filterMatched'),
+                shortage: t('filterShortage'),
+                overstock: t('filterOverstock')
+            };
+            const badge = document.getElementById('activeFilterBadge');
+            if (badge) badge.textContent = labels[currentFilter] || labels.all;
+
+            ['all', 'matched', 'shortage', 'overstock'].forEach(key => {
+                const card = document.getElementById('filterCard' + key.charAt(0).toUpperCase() + key.slice(1));
+                if (card) card.classList.toggle('stat-card-active', key === currentFilter);
+            });
+            renderTable();
+        }
+
+        function processBarcodeScan(rawCode, fromBlindMode = false) {
+            const code = cleanBarcodeValue(rawCode);
+            if (!code) return;
+
+            const found = inventoryItems.find(item => item.barcode && item.barcode.toLowerCase() === code.toLowerCase());
+            if (!found) {
+                playBeep('error');
+                triggerScanFlash('error');
+                if (fromBlindMode) {
+                    updateBlindScannerDisplay('error', t('blindNotFound'), t('blindBarcodeLabel', { code }));
+                } else {
+                    showToast(t('toastNotFound', { code }), 'error');
+                    openAddItemModal(code);
+                }
+                return;
+            }
+
+            found.scannedQty = Number(found.scannedQty || 0) + 1;
+            const status = getItemStatus(found);
+            lastScannedId = found.id;
+            lastScannedStatus = status;
+
+            const diff = (found.scannedQty + Number(found.reservedQty || 0)) - Number(found.expectedQty || 0);
+            playBeep(status === 'matched' ? 'complete' : status === 'overstock' ? 'overstock' : 'shortage');
+            triggerScanFlash(status);
+
+            if (fromBlindMode) {
+                const statusLabel = status === 'matched'
+                    ? t('blindMatched')
+                    : status === 'overstock'
+                        ? t('blindOverstock', { diff })
+                        : t('blindLeft', { diff });
+                updateBlindScannerDisplay(status, found.name, t('blindFactLine', { fact: found.scannedQty, exp: found.expectedQty, status: statusLabel }));
+            } else {
+                showToast(`+1: ${found.name} (Різниця: ${diff > 0 ? '+' + diff : diff})`, status === 'overstock' ? 'warning' : 'success');
+            }
+
+            saveState();
+            renderAll();
+        }
+
+        function triggerManualBarcodeSubmit() {
+            const input = document.getElementById('scannerInput');
+            if (!input) return;
+            const val = input.value;
+            input.value = '';
+            processBarcodeScan(val, false);
+            input.focus();
+        }
+
+        function adjustItemScanned(itemId, delta) {
+            const item = inventoryItems.find(i => i.id === itemId);
+            if (!item) return;
+            item.scannedQty = Math.max(0, Number(item.scannedQty || 0) + delta);
+            const status = getItemStatus(item);
+            lastScannedId = item.id;
+            lastScannedStatus = status;
+
+            if (delta > 0) {
+                playBeep(status === 'matched' ? 'complete' : status === 'overstock' ? 'overstock' : 'shortage');
+                triggerScanFlash(status);
+            }
+            saveState();
+            renderAll();
+        }
+
+        function adjustItemReserved(itemId, delta) {
+            const item = inventoryItems.find(i => i.id === itemId);
+            if (!item) return;
+            item.reservedQty = Math.max(0, Number(item.reservedQty || 0) + delta);
+            const status = getItemStatus(item);
+            lastScannedId = item.id;
+            lastScannedStatus = status;
+
+            if (delta > 0) {
+                playBeep(status === 'matched' ? 'complete' : 'shortage');
+                triggerScanFlash(status);
+                showToast(t('toastReserveAdded', { name: item.name }), 'info');
+            }
+            saveState();
+            renderAll();
+        }
+
+        function toggleItemDetails(itemId) {
+            if (expandedDetailsIds.has(itemId)) expandedDetailsIds.delete(itemId);
+            else expandedDetailsIds.add(itemId);
+            renderTable();
+        }
+
+        function handleSmartSearchInput() {
+            const input = document.getElementById('smartSearchInput');
+            const dropdown = document.getElementById('searchSuggestionsDropdown');
+            if (!input || !dropdown) return;
+            const query = input.value.trim().toLowerCase();
+            if (!query || inventoryItems.length === 0) {
+                dropdown.classList.add('hidden');
+                return;
+            }
+            const matches = inventoryItems.filter(item =>
+                item.name.toLowerCase().includes(query) ||
+                (item.barcode && item.barcode.toLowerCase().includes(query)) ||
+                (item.productCodeId && item.productCodeId.toLowerCase().includes(query)) ||
+                String(item.price).includes(query) ||
+                (item.extraDetails && Object.values(item.extraDetails).some(v => String(v).toLowerCase().includes(query)))
+            ).slice(0, 12);
+
+            if (!matches.length) {
+                dropdown.innerHTML = `<div class="p-3 text-xs text-dim text-center">Нічого не знайдено за запитом «${escapeHtml(query)}»</div>`;
+                dropdown.classList.remove('hidden');
+                return;
+            }
+            dropdown.innerHTML = matches.map(item => {
+                const diff = (Number(item.scannedQty || 0) + Number(item.reservedQty || 0)) - Number(item.expectedQty || 0);
+                return `
+                    <button type="button" onclick="selectSearchSuggestion('${item.id}')" class="w-full p-3 text-left hover:bg-blue-500/10 transition flex items-center justify-between gap-3 cursor-pointer">
+                        <div class="min-w-0">
+                            <div class="font-semibold text-xs sm:text-sm text-main truncate">${escapeHtml(item.name)}</div>
+                            <div class="text-[11px] text-dim">
+                                Ціна: <b>${Number(item.price).toFixed(2)} грн</b> · По базі: <b>${item.expectedQty}</b> · Різниця: <b class="${diff < 0 ? 'text-rose-500' : diff === 0 ? 'text-emerald-500' : 'text-purple-500'}">${diff > 0 ? '+' + diff : diff}</b>
+                            </div>
+                        </div>
+                        <span class="shrink-0 px-2.5 py-1 rounded-lg bg-blue-600 text-white text-xs font-bold">+1 пік</span>
+                    </button>
+                `;
+            }).join('');
+            dropdown.classList.remove('hidden');
+        }
+
+        function selectSearchSuggestion(itemId) {
+            adjustItemScanned(itemId, 1);
+            document.getElementById('searchSuggestionsDropdown')?.classList.add('hidden');
+            const input = document.getElementById('smartSearchInput');
+            if (input) input.value = '';
+            focusScanner();
+        }
+
+        function handleBlindScannerSearchInput() {
+            const input = document.getElementById('blindScannerInput');
+            const dropdown = document.getElementById('blindScannerSuggestions');
+            if (!input || !dropdown) return;
+            const query = input.value.trim().toLowerCase();
+            if (!query || !inventoryItems.length) { dropdown.classList.add('hidden'); return; }
+            const matches = inventoryItems.filter(item =>
+                item.name.toLowerCase().includes(query) ||
+                (item.barcode && item.barcode.toLowerCase().includes(query)) ||
+                String(item.price).includes(query) ||
+                (item.productCodeId && item.productCodeId.toLowerCase().includes(query))
+            ).slice(0, 8);
+            if (!matches.length) { dropdown.classList.add('hidden'); return; }
+            dropdown.innerHTML = matches.map(item => {
+                const diff = (Number(item.scannedQty || 0) + Number(item.reservedQty || 0)) - Number(item.expectedQty || 0);
+                const diffColor = diff < 0 ? 'text-rose-400' : diff === 0 ? 'text-emerald-400' : 'text-purple-400';
+                return `
+                    <button type="button" onclick="selectBlindScannerSuggestion('${item.id}')" class="w-full p-3.5 hover:bg-slate-800 transition flex items-center justify-between gap-3 cursor-pointer">
+                        <div class="min-w-0">
+                            <div class="font-bold text-sm text-white truncate">${escapeHtml(item.name)}</div>
+                            <div class="text-xs text-slate-400 mt-0.5">Ціна: <b class="text-slate-200">${Number(item.price).toFixed(2)} грн</b> · По базі: <b class="text-slate-200">${item.expectedQty}</b> · Різниця: <b class="${diffColor}">${diff > 0 ? '+' + diff : diff}</b></div>
+                        </div>
+                        <span class="shrink-0 px-3 py-1.5 rounded-xl bg-blue-600 text-white text-xs font-extrabold">+1 пік</span>
+                    </button>
+                `;
+            }).join('');
+            dropdown.classList.remove('hidden');
+        }
+
+        function selectBlindScannerSuggestion(itemId) {
+            const item = inventoryItems.find(i => i.id === itemId);
+            const input = document.getElementById('blindScannerInput');
+            document.getElementById('blindScannerSuggestions')?.classList.add('hidden');
+            if (input) { input.value = ''; input.focus(); }
+            if (!item) return;
+
+            item.scannedQty = Number(item.scannedQty || 0) + 1;
+            const status = getItemStatus(item);
+            lastScannedId = item.id;
+            lastScannedStatus = status;
+
+            const diff = (item.scannedQty + Number(item.reservedQty || 0)) - Number(item.expectedQty || 0);
+            playBeep(status === 'matched' ? 'complete' : status === 'overstock' ? 'overstock' : 'shortage');
+            triggerScanFlash(status);
+            const statusLabel = status === 'matched' ? t('blindMatched') : status === 'overstock' ? t('blindOverstock', { diff }) : t('blindLeft', { diff });
+            updateBlindScannerDisplay(status, item.name, t('blindFactLine', { fact: item.scannedQty, exp: item.expectedQty, status: statusLabel }));
+            saveState();
+            renderAll();
+        }
+
+        function updateStats() {
+            const total = inventoryItems.length;
+            let matched = 0, shortage = 0, overstock = 0, totalExpectedUnits = 0, totalFactUnits = 0;
+
+            inventoryItems.forEach(item => {
+                const st = getItemStatus(item);
+                if (st === 'matched') matched++;
+                else if (st === 'overstock') overstock++;
+                else shortage++;
+                totalExpectedUnits += Number(item.expectedQty || 0);
+                totalFactUnits += Number(item.scannedQty || 0) + Number(item.reservedQty || 0);
+            });
+
+            animateNumber('statTotal', total);
+            animateNumber('statMatched', matched);
+            animateNumber('statShortage', shortage);
+            animateNumber('statOverstock', overstock);
+
+            const pct = total > 0 ? Math.round((matched / total) * 100) : 0;
+            const pctEl = document.getElementById('statProgressPercent');
+            if (pctEl) pctEl.textContent = `${pct}%`;
+            const barEl = document.getElementById('statProgressBar');
+            if (barEl) barEl.style.width = `${pct}%`;
+            const sumEl = document.getElementById('statUnitsSummary');
+            if (sumEl) sumEl.textContent = t('statUnitsSummary', { fact: totalFactUnits, expected: totalExpectedUnits });
+
+            const sub = document.getElementById('activeSessionSubtitle');
+            if (sub) sub.textContent = currentSessionMeta.title ? `${t('activeSubtitlePrefix')}${currentSessionMeta.title}` : t('activeSubtitleDefault');
+
+            const tb = document.getElementById('toolbarFileLabel');
+            if (tb) tb.textContent = currentSessionMeta.title ? `${currentSessionMeta.title} (${total})` : t('toolbarEmpty');
+        }
+
+        function renderTable() {
+            const tbody = document.getElementById('inventoryTableBody');
+            if (!tbody) return;
+
+            if (!inventoryItems.length) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="8" class="py-16 px-4 text-center">
+                            <div class="max-w-md mx-auto space-y-2.5">
+                                <div class="text-4xl">📋</div>
+                                <div class="font-extrabold text-main text-sm">${t('emptyTableTitle')}</div>
+                                <p class="text-xs text-sub">${t('emptyTableHint')}</p>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+
+            let list = inventoryItems.filter(item => currentFilter === 'all' || getItemStatus(item) === currentFilter);
+            if (document.getElementById('moveCompletedDown')?.checked) {
+                list = [...list].sort((a, b) => (getItemStatus(a) === 'matched' ? 1 : 0) - (getItemStatus(b) === 'matched' ? 1 : 0));
+            }
+
+            tbody.innerHTML = list.map((item, index) => {
+                const status = getItemStatus(item);
+                const expected = Number(item.expectedQty || 0);
+                const scanned = Number(item.scannedQty || 0);
+                const reserved = Number(item.reservedQty || 0);
+                const diff = (scanned + reserved) - expected;
+                const isExpanded = expandedDetailsIds.has(item.id);
+                const hasDetails = Boolean(item.barcode || item.productCodeId || item.imageUrl || (item.extraDetails && Object.keys(item.extraDetails).length));
+
+                let rowCls = 'row-shortage';
+                let statusBadge = `<span class="px-2.5 py-1 rounded-full bg-rose-500/15 text-rose-700 dark:text-rose-300 text-xs font-bold border border-rose-500/30">${t('statusShortage')}</span>`;
+                if (status === 'matched') {
+                    rowCls = 'row-matched';
+                    statusBadge = reserved > 0
+                        ? `<span class="px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 text-xs font-bold border border-emerald-500/30">${t('statusMatchedReserve', { n: reserved })}</span>`
+                        : `<span class="px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 text-xs font-bold border border-emerald-500/30">${t('statusMatched')}</span>`;
+                } else if (status === 'overstock') {
+                    rowCls = 'row-overstock';
+                    statusBadge = `<span class="px-2.5 py-1 rounded-full bg-purple-500/15 text-purple-700 dark:text-purple-300 text-xs font-bold border border-purple-500/30">${t('statusOverstock')}</span>`;
+                }
+
+                const highlightClass = item.id === lastScannedId ? `just-scanned-${lastScannedStatus || status}` : '';
+
+                let detailsHtml = '';
+                if (isExpanded) {
+                    const shortSpecs = [];
+                    if (item.productCodeId) shortSpecs.push(`<span class="px-2 py-0.5 rounded-md bg-muted-theme border border-theme font-mono text-[11px] text-sub"><b>ID:</b> ${escapeHtml(item.productCodeId)}</span>`);
+                    if (item.barcode) shortSpecs.push(`<span class="px-2 py-0.5 rounded-md bg-blue-500/10 border border-blue-500/25 font-mono text-[11px] text-blue-700 dark:text-blue-300"><b>ШК:</b> ${escapeHtml(item.barcode)}</span>`);
+                    if (item.extraDetails) {
+                        Object.entries(item.extraDetails).forEach(([k, v]) => {
+                            if (shortSpecs.length >= 4 || /^https?:\/\//i.test(v)) return;
+                            const cleanVal = String(v).trim();
+                            if (cleanVal.length > 0 && cleanVal.length <= 36) {
+                                shortSpecs.push(`<span class="px-2 py-0.5 rounded-md bg-muted-theme border border-theme text-[11px] text-sub truncate max-w-[180px]" title="${escapeHtml(k + ': ' + cleanVal)}"><b>${escapeHtml(k)}:</b> ${escapeHtml(cleanVal)}</span>`);
+                            }
+                        });
+                    }
+                    const fallbackImg = makeOfflinePlaceholderSvg('Фото');
+                    const compactPhoto = item.imageUrl
+                        ? `<img src="${escapeHtml(item.imageUrl)}" alt="${escapeHtml(item.name)}" onclick="openProductFullCard('${item.id}')" onerror="this.onerror=null;this.src='${fallbackImg}';" class="w-14 h-14 shrink-0 rounded-xl object-cover border border-theme bg-muted-theme cursor-pointer">`
+                        : `<div onclick="openProductFullCard('${item.id}')" class="w-14 h-14 shrink-0 rounded-xl border border-dashed border-theme bg-muted-theme flex items-center justify-center text-dim text-lg cursor-pointer">🖼️</div>`;
+
+                    detailsHtml = `
+                        <div class="mt-2 p-2.5 rounded-xl bg-muted-theme border border-theme flex items-center justify-between gap-3">
+                            <div class="flex items-center gap-3 min-w-0">
+                                ${compactPhoto}
+                                <div class="flex flex-wrap items-center gap-1.5 min-w-0">${shortSpecs.length ? shortSpecs.join('') : `<span class="text-xs text-dim">${t('noShortData')}</span>`}</div>
+                            </div>
+                            <button type="button" onclick="openProductFullCard('${item.id}')" class="btn-interactive shrink-0 px-3 py-1.5 rounded-xl bg-indigo-500/15 hover:bg-indigo-500/25 border border-indigo-500/30 text-indigo-700 dark:text-indigo-300 text-xs font-bold cursor-pointer whitespace-nowrap">
+                                ${t('btnFullCard')}
+                            </button>
+                        </div>
+                    `;
+                }
+
+                return `
+                    <tr class="${rowCls} ${highlightClass} transition-colors">
+                        <td class="py-3 px-4 font-mono text-xs text-dim">${index + 1}</td>
+                        <td class="py-3 px-4">
+                            <div class="flex items-start justify-between gap-2">
+                                <span class="font-semibold text-main leading-snug">${escapeHtml(item.name)}</span>
+                                ${hasDetails ? `<button type="button" onclick="toggleItemDetails('${item.id}')" class="shrink-0 px-2 py-0.5 rounded-lg bg-muted-theme hover:bg-blue-500/10 border border-theme text-[11px] font-semibold text-sub cursor-pointer">${isExpanded ? t('btnHide') : t('btnDetails')}</button>` : ''}
+                            </div>
+                            ${reserved > 0 ? `<div class="mt-1 inline-flex items-center gap-1 text-[11px] font-bold text-amber-700 dark:text-amber-300 bg-amber-500/15 px-2 py-0.5 rounded-md">${t('reserveNote', { n: reserved })}</div>` : ''}
+                            ${detailsHtml}
+                        </td>
+                        <td class="py-3 px-4 text-right font-mono text-xs text-sub whitespace-nowrap">${Number(item.price).toFixed(2)}</td>
+                        <td class="py-3 px-4 text-center font-mono font-bold text-main">${expected}</td>
+                        <td class="py-3 px-4 text-center whitespace-nowrap">
+                            <div class="inline-flex items-center gap-1.5 bg-muted-theme px-2 py-1 rounded-xl border border-theme">
+                                <button type="button" onclick="adjustItemScanned('${item.id}', -1)" class="w-6 h-6 rounded-lg hover:bg-black/10 dark:hover:bg-white/10 font-bold text-main cursor-pointer">−</button>
+                                <span class="w-7 text-center font-mono font-extrabold text-main tabular-nums">${scanned}</span>
+                                <button type="button" onclick="adjustItemScanned('${item.id}', 1)" class="w-6 h-6 rounded-lg bg-blue-600 hover:bg-blue-500 font-bold text-white cursor-pointer">+</button>
+                            </div>
+                        </td>
+                        <td class="py-3 px-4 text-center whitespace-nowrap">
+                            <div class="inline-flex items-center gap-1">
+                                ${reserved > 0 ? `<button type="button" onclick="adjustItemReserved('${item.id}', -1)" class="px-1.5 py-1 rounded-lg bg-amber-500/20 text-amber-700 dark:text-amber-300 font-bold text-xs cursor-pointer">−</button>` : ''}
+                                <button type="button" onclick="adjustItemReserved('${item.id}', 1)" class="btn-interactive px-2.5 py-1 rounded-lg bg-amber-500/12 hover:bg-amber-500/22 border border-amber-500/35 text-amber-700 dark:text-amber-300 text-xs font-bold cursor-pointer">${t('btnReserve')}${reserved > 0 ? ` (${reserved})` : ''}</button>
+                            </div>
+                        </td>
+                        <td class="py-3 px-4 text-center font-mono font-extrabold text-sm tabular-nums ${diff < 0 ? 'text-rose-600 dark:text-rose-400' : diff === 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-purple-600 dark:text-purple-400'}">${diff > 0 ? '+' + diff : diff}</td>
+                        <td class="py-3 px-4 text-center whitespace-nowrap">${statusBadge}</td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function renderAll() {
+            updateStats();
+            renderTable();
+            updateArchiveBadges();
+
+            const hasItems = inventoryItems.length > 0;
+            ['exportBtn', 'clearBtn', 'pauseInventoryBtn', 'finishInventoryBtn'].forEach(id => {
+                const btn = document.getElementById(id);
+                if (btn) btn.disabled = !hasItems;
+            });
+        }
+
+        // =========================================================================
+        // 6. НАВІГАЦІЯ (4 СТАТИЧНІ ВКЛАДКИ)
+        // =========================================================================
+        function switchAppModule(moduleName) {
+            activeTabName = moduleName;
+            const panels = {
+                inventory: document.getElementById('inventoryMainWorkspace'),
+                stats: document.getElementById('statsModuleWorkspace'),
+                archive: document.getElementById('archiveModuleWorkspace'),
+                settings: document.getElementById('settingsModuleWorkspace')
+            };
+            const tabs = {
+                inventory: document.getElementById('tabInventoryBtn'),
+                stats: document.getElementById('tabStatsBtn'),
+                archive: document.getElementById('tabArchiveBtn'),
+                settings: document.getElementById('tabSettingsBtn')
+            };
+
+            const activeCls = 'btn-interactive px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold whitespace-nowrap cursor-pointer flex items-center gap-1.5 bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-md shadow-indigo-600/25';
+            const inactiveCls = 'btn-interactive px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap cursor-pointer flex items-center gap-1.5 text-sub hover:text-main hover:bg-black/5 dark:hover:bg-white/5';
+
+            Object.entries(panels).forEach(([k, el]) => {
+                if (!el) return;
+                if (k === moduleName) {
+                    el.classList.remove('hidden');
+                    // перезапуск fade+slide анімації
+                    el.classList.remove('tab-panel');
+                    void el.offsetWidth;
+                    el.classList.add('tab-panel');
+                } else {
+                    el.classList.add('hidden');
+                }
+            });
+            Object.entries(tabs).forEach(([k, el]) => {
+                if (el) el.className = (k === moduleName) ? activeCls : inactiveCls;
+            });
+
+            if (moduleName === 'stats') renderStatsWorkspace();
+            else if (moduleName === 'archive') renderArchiveWorkspace();
+            else if (moduleName === 'settings') renderSettingsWorkspace();
+            else focusScanner();
+        }
+
+        // =========================================================================
+        // 7. АРХІВ І ПАУЗА (З ПІДФІЛЬТРАМИ) + СТАТИСТИКА
+        // =========================================================================
+        function updateArchiveBadges() {
+            const pausedCount = savedSessions.filter(s => s.status === 'paused').length;
+            const badge = document.getElementById('pausedBadgeCount');
+            if (!badge) return;
+            badge.textContent = pausedCount;
+            badge.classList.toggle('hidden', pausedCount === 0);
+        }
+
+        function setArchiveSubFilter(sub) {
+            archiveSubFilter = sub;
+            renderArchiveWorkspace();
+        }
+
+        function buildSessionSnapshot(id, title, status) {
+            let totalExpected = 0, totalPicked = 0, matchedCount = 0;
+            inventoryItems.forEach(item => {
+                totalExpected += Number(item.expectedQty || 0);
+                totalPicked += Number(item.scannedQty || 0) + Number(item.reservedQty || 0);
+                if (getItemStatus(item) === 'matched') matchedCount++;
+            });
+            return {
+                id, title, status, updatedAt: new Date().toISOString(),
+                totalPositions: inventoryItems.length, matchedPositions: matchedCount,
+                totalExpectedUnits: totalExpected, totalPickedUnits: totalPicked,
+                items: JSON.parse(JSON.stringify(inventoryItems))
+            };
+        }
+
+        function pauseCurrentInventory() {
+            if (!inventoryItems.length) return;
+            const sessionId = currentSessionMeta.id || ('sess_' + Date.now());
+            const title = currentSessionMeta.title || `Переоблік від ${new Date().toLocaleString('uk-UA')}`;
+            const snapshot = buildSessionSnapshot(sessionId, title, 'paused');
+            const idx = savedSessions.findIndex(s => s.id === sessionId);
+            if (idx !== -1) savedSessions[idx] = snapshot; else savedSessions.unshift(snapshot);
+
+            inventoryItems = [];
+            currentSessionMeta = { id: null, title: '', createdAt: null };
+            lastScannedId = null;
+            saveState(true);
+            renderAll();
+            playBeep('shortage');
+            showToast(t('toastPaused', { title }), 'info');
+            switchAppModule('archive');
+            setArchiveSubFilter('paused');
+        }
+
+        function saveCurrentInventorySnapshot() {
+            if (!inventoryItems.length) { showToast('Немає активного переобліку', 'warning'); return; }
+            const sessionId = currentSessionMeta.id || ('sess_' + Date.now());
+            currentSessionMeta.id = sessionId;
+            if (!currentSessionMeta.title) currentSessionMeta.title = `Переоблік від ${new Date().toLocaleString('uk-UA')}`;
+            const snapshot = buildSessionSnapshot(sessionId, currentSessionMeta.title, 'paused');
+            const idx = savedSessions.findIndex(s => s.id === sessionId);
+            if (idx !== -1) savedSessions[idx] = snapshot; else savedSessions.unshift(snapshot);
+            saveState(true);
+            renderArchiveWorkspace();
+            updateArchiveBadges();
+            playBeep('complete');
+            showToast('Поточний прогрес збережено!', 'success');
+        }
+
+        function completeAndArchiveInventory() {
+            if (!inventoryItems.length) return;
+            const sessionId = currentSessionMeta.id || ('sess_' + Date.now());
+            const title = currentSessionMeta.title || `Переоблік від ${new Date().toLocaleString('uk-UA')}`;
+            const snapshot = buildSessionSnapshot(sessionId, title, 'completed');
+            const idx = savedSessions.findIndex(s => s.id === sessionId);
+            if (idx !== -1) savedSessions[idx] = snapshot; else savedSessions.unshift(snapshot);
+
+            inventoryItems = [];
+            currentSessionMeta = { id: null, title: '', createdAt: null };
+            lastScannedId = null;
+            saveState(true);
+            renderAll();
+            playBeep('complete');
+            showToast(t('toastCompleted', { title }), 'success');
+            switchAppModule('archive');
+            setArchiveSubFilter('completed');
+        }
+
+        function resumeSavedSession(sessionId) {
+            const target = savedSessions.find(s => s.id === sessionId);
+            if (!target) return;
+            if (inventoryItems.length > 0) {
+                const curId = currentSessionMeta.id || ('sess_' + Date.now());
+                const curTitle = currentSessionMeta.title || `Переоблік від ${new Date().toLocaleString('uk-UA')}`;
+                const curSnap = buildSessionSnapshot(curId, curTitle, 'paused');
+                const idx = savedSessions.findIndex(s => s.id === curId);
+                if (idx !== -1) savedSessions[idx] = curSnap; else savedSessions.unshift(curSnap);
+            }
+            inventoryItems = JSON.parse(JSON.stringify(target.items));
+            currentSessionMeta = { id: target.id, title: target.title, createdAt: target.updatedAt };
+            saveState(true);
+            renderAll();
+            switchAppModule('inventory');
+            playBeep('shortage');
+            showToast(t('toastResumed', { title: target.title }), 'success');
+        }
+
+        function deleteSavedSession(sessionId) {
+            savedSessions = savedSessions.filter(s => s.id !== sessionId);
+            saveState(true);
+            renderArchiveWorkspace();
+            updateArchiveBadges();
+            showToast(t('toastSessionDeleted'), 'info');
+        }
+
+        function renderArchiveWorkspace() {
+            const container = document.getElementById('archiveSessionsList');
+            const paused = savedSessions.filter(s => s.status === 'paused');
+            const completed = savedSessions.filter(s => s.status === 'completed');
+
+            document.getElementById('archCountAll').textContent = savedSessions.length;
+            document.getElementById('archCountPaused').textContent = paused.length;
+            document.getElementById('archCountCompleted').textContent = completed.length;
+
+            ['all', 'paused', 'completed'].forEach(k => {
+                const el = document.getElementById('archiveFilter' + k.charAt(0).toUpperCase() + k.slice(1));
+                if (!el) return;
+                el.className = k === archiveSubFilter
+                    ? 'px-3 py-1.5 rounded-lg text-xs font-extrabold transition cursor-pointer bg-blue-600 text-white shadow-sm'
+                    : 'px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer text-sub hover:text-main';
+            });
+
+            const list = archiveSubFilter === 'paused' ? paused : archiveSubFilter === 'completed' ? completed : savedSessions;
+            const badge = document.getElementById('archiveTotalCountBadge');
+            if (badge) badge.textContent = t('archRecords', { n: list.length });
+
+            if (!list.length) {
+                container.innerHTML = `<div class="p-12 text-center text-sm text-dim">${t('archEmpty')}</div>`;
+                return;
+            }
+
+            container.innerHTML = list.map(sess => {
+                const isPaused = sess.status === 'paused';
+                const percent = sess.totalExpectedUnits > 0 ? Math.min(100, Math.round((sess.totalPickedUnits / sess.totalExpectedUnits) * 100)) : 0;
+                const dateStr = new Date(sess.updatedAt).toLocaleString('uk-UA');
+                return `
+                    <div class="p-4 hover:bg-blue-500/5 transition flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                        <div class="space-y-1 min-w-0">
+                            <div class="flex flex-wrap items-center gap-2">
+                                ${isPaused
+                                    ? `<span class="px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-300 text-xs font-bold border border-amber-500/30">${t('archStatusPaused')}</span>`
+                                    : `<span class="px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 text-xs font-bold border border-emerald-500/30">${t('archStatusCompleted')}</span>`}
+                                <h4 class="font-extrabold text-main text-sm truncate">${escapeHtml(sess.title)}</h4>
+                            </div>
+                            <div class="text-xs text-sub flex flex-wrap gap-x-4 gap-y-1">
+                                <span>${t('archUpdated')} <b>${dateStr}</b></span>
+                                <span>${t('archMatched')} <b>${sess.matchedPositions} / ${sess.totalPositions}</b></span>
+                                <span>${t('archPicked')} <b class="text-blue-600 dark:text-blue-400">${sess.totalPickedUnits} / ${sess.totalExpectedUnits} (${percent}%)</b></span>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-2 shrink-0">
+                            <button type="button" onclick="resumeSavedSession('${sess.id}')" class="btn-interactive px-3.5 py-2 rounded-xl ${isPaused ? 'bg-amber-500 hover:bg-amber-400 text-white' : 'bg-blue-500/15 hover:bg-blue-500/25 text-blue-700 dark:text-blue-300 border border-blue-500/30'} text-xs font-bold cursor-pointer">
+                                ${isPaused ? t('btnResume') : t('btnOpenCopy')}
+                            </button>
+                            <button type="button" onclick="deleteSavedSession('${sess.id}')" class="p-2 rounded-xl text-rose-600 dark:text-rose-400 hover:bg-rose-500/15 transition cursor-pointer" title="Видалити">🗑️</button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function getAggregatedProductStats() {
+            const allSessions = [...savedSessions];
+            if (inventoryItems.length > 0) {
+                const activeId = currentSessionMeta.id || 'active_current';
+                const idx = allSessions.findIndex(s => s.id === activeId);
+                const snap = buildSessionSnapshot(activeId, currentSessionMeta.title || 'Поточний активний', 'active');
+                if (idx !== -1) allSessions[idx] = snap; else allSessions.unshift(snap);
+            }
+            const productMap = new Map();
+            let grandTotalPicks = 0;
+            allSessions.forEach(sess => {
+                (sess.items || []).forEach(item => {
+                    const picked = Number(item.scannedQty || 0);
+                    const reserved = Number(item.reservedQty || 0);
+                    const total = picked + reserved;
+                    if (total <= 0) return;
+                    grandTotalPicks += total;
+                    const key = (item.barcode && item.barcode.trim()) ? `bc_${item.barcode.trim()}` : `nm_${item.name.trim().toLowerCase()}`;
+                    if (!productMap.has(key)) {
+                        productMap.set(key, { barcode: item.barcode || '', name: item.name, price: Number(item.price || 0), sessionsCount: 0, scannedTotal: 0, reservedTotal: 0, totalUnits: 0 });
+                    }
+                    const entry = productMap.get(key);
+                    entry.sessionsCount += 1;
+                    entry.scannedTotal += picked;
+                    entry.reservedTotal += reserved;
+                    entry.totalUnits += total;
+                    if (item.price > 0) entry.price = Number(item.price);
+                });
+            });
+            return { allSessions, list: Array.from(productMap.values()).sort((a, b) => b.totalUnits - a.totalUnits), grandTotalPicks };
+        }
+
+        function renderStatsWorkspace() {
+            const { allSessions, list, grandTotalPicks } = getAggregatedProductStats();
+            const completedCount = allSessions.filter(s => s.status === 'completed').length;
+            const pausedCount = allSessions.filter(s => s.status === 'paused').length;
+
+            animateNumber('stTotalSessions', allSessions.length);
+            document.getElementById('stSessionsBreakdown').textContent = t('stSessionsBreakdown', { c: completedCount, p: pausedCount });
+            animateNumber('stTotalPicks', grandTotalPicks);
+            animateNumber('stUniqueProducts', list.length);
+
+            const query = (document.getElementById('statsProductFilterInput')?.value || '').trim().toLowerCase();
+            const filtered = query ? list.filter(p => p.name.toLowerCase().includes(query) || (p.barcode && p.barcode.toLowerCase().includes(query))) : list;
+            const tbody = document.getElementById('statsProductsTableBody');
+            if (!filtered.length) {
+                tbody.innerHTML = `<tr><td colspan="7" class="py-12 px-4 text-center text-dim">${t('stEmpty')}</td></tr>`;
+                return;
+            }
+            tbody.innerHTML = filtered.map((p, idx) => `
+                <tr class="hover:bg-blue-500/5 transition">
+                    <td class="py-2.5 px-4 font-mono text-dim">${idx + 1}</td>
+                    <td class="py-2.5 px-4 font-mono text-sub">${p.barcode ? escapeHtml(p.barcode) : `<span class="text-dim italic">${t('noBarcode')}</span>`}</td>
+                    <td class="py-2.5 px-4 font-semibold text-main">${escapeHtml(p.name)}</td>
+                    <td class="py-2.5 px-4 text-center font-mono text-sub">${p.sessionsCount}</td>
+                    <td class="py-2.5 px-4 text-center"><span class="px-2.5 py-0.5 rounded-full bg-blue-500/15 text-blue-700 dark:text-blue-300 font-mono font-bold">${p.totalUnits}</span></td>
+                    <td class="py-2.5 px-4 text-center font-mono text-amber-600 dark:text-amber-400">${p.reservedTotal > 0 ? p.reservedTotal : '—'}</td>
+                    <td class="py-2.5 px-4 text-right font-mono text-sub">${(p.totalUnits * p.price).toFixed(2)} грн</td>
+                </tr>
+            `).join('');
+        }
+
+        // =========================================================================
+        // 8. АДМІН-ПАНЕЛЬ (НАЛАШТУВАННЯ, БЕКАПИ, CRM ШАБЛОНИ)
+        // =========================================================================
+        async function renderSettingsWorkspace() {
+            applyTheme();
+            const sndEl = document.getElementById('settingSoundEnabled');
+            if (sndEl) sndEl.checked = appSettings.soundEnabled !== false;
+            const volEl = document.getElementById('settingSoundVolume');
+            if (volEl) volEl.value = appSettings.soundVolume || 70;
+            const volLbl = document.getElementById('settingSoundVolumeLabel');
+            if (volLbl) volLbl.textContent = `${appSettings.soundVolume || 70}%`;
+            const keepEl = document.getElementById('settingBackupKeepDays');
+            if (keepEl) keepEl.value = String(appSettings.backupKeepDays || 14);
+
+            // Шаблони CRM
+            const tplBox = document.getElementById('adminCrmTemplatesList');
+            if (tplBox) {
+                const tpls = appSettings.crmTemplates || [];
+                if (!tpls.length) {
+                    tplBox.innerHTML = `<div class="col-span-full p-4 rounded-xl bg-muted-theme border border-dashed border-theme text-xs text-dim text-center">${t('noTemplates')}</div>`;
+                } else {
+                    tplBox.innerHTML = tpls.map(t => `
+                        <div class="p-3.5 rounded-xl bg-muted-theme border border-theme flex items-center justify-between gap-2">
+                            <div class="min-w-0">
+                                <div class="font-bold text-xs text-main truncate">🧩 ${escapeHtml(t.name)}</div>
+                                <div class="text-[11px] text-dim mt-0.5">Стовпців: ${(t.mapping || []).filter(m => m !== 'ignore').length} · ${new Date(t.createdAt).toLocaleDateString('uk-UA')}</div>
+                            </div>
+                            <button type="button" onclick="deleteCrmTemplate('${t.id}')" class="px-2 py-1 rounded-lg text-rose-600 dark:text-rose-400 hover:bg-rose-500/15 text-xs font-bold cursor-pointer">🗑️</button>
+                        </div>
+                    `).join('');
+                }
+            }
+
+            // Інформація про БД та список бекапів
+            if (isDesktopApp) {
+                document.getElementById('openDataFolderBtn')?.classList.remove('hidden');
+                try {
+                    const info = await window.desktopAPI.getDatabaseInfo();
+                    document.getElementById('adminDbPath').textContent = info.dbPath;
+                    document.getElementById('adminDbSize').textContent = info.dbExists ? formatBytes(info.dbSizeBytes) : 'ще не створено';
+                    document.getElementById('adminLastBackup').textContent = info.latestBackupDate ? `${info.latestBackupDate} (${info.backupsCount} шт.)` : 'немає';
+
+                    const bList = document.getElementById('adminBackupsList');
+                    if (bList) {
+                        const files = info.backups || [];
+                        if (!files.length) {
+                            bList.innerHTML = `<div class="text-xs text-dim py-2">${t('noBackups')}</div>`;
+                        } else {
+                            bList.innerHTML = files.map(f => `
+                                <div class="flex items-center justify-between gap-2 p-2 rounded-lg bg-muted-theme border border-theme">
+                                    <div class="min-w-0">
+                                        <div class="font-mono text-[11px] text-main truncate">${escapeHtml(f.fileName)}</div>
+                                        <div class="text-[10px] text-dim">${new Date(f.modifiedAt).toLocaleString('uk-UA')} · ${formatBytes(f.sizeBytes)}</div>
+                                    </div>
+                                    <button type="button" onclick="restoreFromAutoBackup('${escapeHtml(f.fileName)}')" class="shrink-0 px-2.5 py-1 rounded-lg bg-blue-500/15 hover:bg-blue-500/25 text-blue-700 dark:text-blue-300 text-[11px] font-bold cursor-pointer">${t('btnRestore')}</button>
+                                </div>
+                            `).join('');
+                        }
+                    }
+                } catch (_) {}
+            } else {
+                document.getElementById('adminBackupsList').innerHTML = `<div class="text-xs text-dim py-2">${t('backupsDesktopOnly')}</div>`;
+            }
+        }
+
+        function formatBytes(bytes) {
+            if (!bytes) return '0 Б';
+            if (bytes < 1024) return `${bytes} Б`;
+            if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} КБ`;
+            return `${(bytes / (1024 * 1024)).toFixed(2)} МБ`;
+        }
+
+        async function triggerManualBackupNow() {
+            if (!isDesktopApp) {
+                downloadBackupDatabaseFile();
+                return;
+            }
+            await saveState(true);
+            const res = await window.desktopAPI.createAutoBackup(true, appSettings.backupKeepDays || 14);
+            if (res && res.ok) {
+                playBeep('complete');
+                showToast(t('toastBackupCreated', { file: res.fileName }), 'success');
+                renderSettingsWorkspace();
+            } else {
+                showToast(t('toastBackupFailed'), 'warning');
+            }
+        }
+
+        async function restoreFromAutoBackup(fileName) {
+            if (!isDesktopApp) return;
+            const res = await window.desktopAPI.restoreBackup(fileName);
+            if (res && res.ok) {
+                await loadState();
+                applyTheme();
+                renderAll();
+                renderSettingsWorkspace();
+                playBeep('complete');
+                showToast(`Базу відновлено з ${fileName}!`, 'success');
+            } else {
+                showToast('Помилка відновлення: ' + (res?.error || ''), 'error');
+            }
+        }
+
+        function deleteCrmTemplate(tplId) {
+            appSettings.crmTemplates = (appSettings.crmTemplates || []).filter(t => t.id !== tplId);
+            saveState(true);
+            renderSettingsWorkspace();
+            showToast(t('toastTemplateDeleted'), 'info');
+        }
+
+        async function openNativeDataFolder() {
+            if (isDesktopApp && window.desktopAPI.openDataFolder) await window.desktopAPI.openDataFolder();
+        }
+
+        async function updateDesktopStorageBanner() {
+            const badge = document.getElementById('storageModeBadge');
+            const headerLbl = document.getElementById('headerStatusLabel');
+            if (!isDesktopApp) {
+                if (headerLbl) headerLbl.textContent = t('headerStatusBrowser');
+                return;
+            }
+            if (headerLbl) headerLbl.textContent = t('headerStatusDesktop');
+            try {
+                const info = await window.desktopAPI.getDatabaseInfo();
+                if (badge && info) {
+                    const backupText = info.backupsCount > 0 ? ` · Бекапів: ${info.backupsCount}` : '';
+                    badge.textContent = `💾 Локальна база ПК: ${info.dbPath}${backupText}`;
+                }
+            } catch (_) {}
+        }
+
+        // =========================================================================
+        // 9. ЕКСПОРТ В EXCEL ТА РЕЗЕРВНА БАЗА (.JSON)
+        // =========================================================================
+        function exportResultsToExcel() {
+            if (!inventoryItems.length) return;
+            const rows = inventoryItems.map((item, idx) => {
+                const st = getItemStatus(item);
+                const diff = (Number(item.scannedQty || 0) + Number(item.reservedQty || 0)) - Number(item.expectedQty || 0);
+                return {
+                    '№': idx + 1,
+                    'Штрих-код': item.barcode || '',
+                    'Артикул / ID': item.productCodeId || '',
+                    'Назва товару': item.name,
+                    'Ціна (грн)': Number(item.price || 0),
+                    'По базі': Number(item.expectedQty || 0),
+                    'Відскановано (Піки)': Number(item.scannedQty || 0),
+                    'Бронь / Відправка': Number(item.reservedQty || 0),
+                    'Різниця': diff,
+                    'Статус': st === 'matched' ? 'Зійшлося' : st === 'overstock' ? 'Пересорт' : 'Недостача'
+                };
+            });
+            const ws = XLSX.utils.json_to_sheet(rows);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, 'Переоблік');
+            XLSX.writeFile(wb, `Переоблік_${new Date().toISOString().slice(0, 10)}.xlsx`);
+            showToast(t('toastExportedExcel'), 'success');
+        }
+
+        function exportStatsToExcel() {
+            const { list } = getAggregatedProductStats();
+            if (!list.length) { showToast('Немає даних для експорту статистики', 'warning'); return; }
+            const rows = list.map((p, idx) => ({
+                '№': idx + 1, 'Штрих-код': p.barcode, 'Назва товару': p.name,
+                'Кількість інвентаризацій': p.sessionsCount, 'Всього пікнуто (шт.)': p.totalUnits,
+                'Відскановано сканером': p.scannedTotal, 'В т.ч. Бронь': p.reservedTotal,
+                'Ціна (грн)': p.price, 'Загальна сума (грн)': Number((p.totalUnits * p.price).toFixed(2))
+            }));
+            const ws = XLSX.utils.json_to_sheet(rows);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, 'Статистика_піків');
+            XLSX.writeFile(wb, `Статистика_інвентаризацій_${new Date().toISOString().slice(0, 10)}.xlsx`);
+            showToast(t('toastExportedStats'), 'success');
+        }
+
+        async function downloadBackupDatabaseFile() {
+            const payload = {
+                exportedAt: new Date().toISOString(),
+                app: 'PereoblikPro',
+                activeSession: inventoryItems.length > 0 ? { meta: currentSessionMeta, items: inventoryItems } : null,
+                savedSessions,
+                settings: appSettings
+            };
+            const fileName = `База_переобліків_${new Date().toISOString().slice(0, 10)}.json`;
+            if (isDesktopApp && window.desktopAPI.saveJsonBackupDialog) {
+                const res = await window.desktopAPI.saveJsonBackupDialog(fileName, JSON.stringify(payload, null, 2));
+                if (res && res.ok) showToast('Резервну копію бази збережено!', 'success');
+                return;
+            }
+            const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url; a.download = fileName;
+            document.body.appendChild(a); a.click(); document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            showToast('Файл бази збережено!', 'success');
+        }
+
+        function restoreBackupDatabaseFile(event) {
+            const file = event.target.files && event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                try {
+                    const parsed = JSON.parse(e.target.result);
+                    if (parsed && Array.isArray(parsed.savedSessions)) {
+                        const existingIds = new Set(savedSessions.map(s => s.id));
+                        parsed.savedSessions.forEach(s => { if (!existingIds.has(s.id)) savedSessions.push(s); });
+                        if (parsed.activeSession && Array.isArray(parsed.activeSession.items) && !inventoryItems.length) {
+                            inventoryItems = parsed.activeSession.items;
+                            currentSessionMeta = parsed.activeSession.meta || currentSessionMeta;
+                        }
+                        if (parsed.settings && Array.isArray(parsed.settings.crmTemplates)) {
+                            const tplIds = new Set((appSettings.crmTemplates || []).map(t => t.id));
+                            parsed.settings.crmTemplates.forEach(t => { if (!tplIds.has(t.id)) appSettings.crmTemplates.push(t); });
+                        }
+                        saveState(true);
+                        renderAll();
+                        if (activeTabName === 'archive') renderArchiveWorkspace();
+                        if (activeTabName === 'settings') renderSettingsWorkspace();
+                        playBeep('complete');
+                        showToast(`Базу імпортовано (${savedSessions.length} переобліків)!`, 'success');
+                    } else {
+                        showToast('Невірний формат файлу бази даних', 'error');
+                    }
+                } catch (_) {
+                    showToast('Помилка читання файлу бази даних', 'error');
+                } finally {
+                    event.target.value = '';
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        // =========================================================================
+        // 10. МОДАЛЬНІ ВІКНА ТА ДОПОМІЖНІ ФУНКЦІЇ
+        // =========================================================================
+        function openBlindScannerMode() {
+            const overlay = document.getElementById('blindScannerOverlay');
+            const input = document.getElementById('blindScannerInput');
+            if (!overlay || !input) return;
+            overlay.classList.remove('hidden');
+            document.getElementById('blindScannerSuggestions')?.classList.add('hidden');
+            input.value = '';
+            setTimeout(() => input.focus(), 50);
+        }
+
+        function closeBlindScannerMode() {
+            document.getElementById('blindScannerSuggestions')?.classList.add('hidden');
+            document.getElementById('blindScannerOverlay')?.classList.add('hidden');
+            focusScanner();
+        }
+
+        function updateBlindScannerDisplay(status, title, subtitle) {
+            const card = document.getElementById('blindScannerStatusCard');
+            const styles = {
+                matched: { border: 'border-emerald-500 bg-emerald-950/60', icon: '✅' },
+                overstock: { border: 'border-purple-500 bg-purple-950/60', icon: '⚠️' },
+                error: { border: 'border-rose-500 bg-rose-950/60', icon: '🚨' },
+                shortage: { border: 'border-blue-500 bg-blue-950/60', icon: '📦' }
+            };
+            const st = styles[status] || styles.shortage;
+            if (card) card.className = `w-full p-8 rounded-3xl border-2 transition-all duration-200 shadow-2xl ${st.border}`;
+            document.getElementById('blindScannerIcon').textContent = st.icon;
+            document.getElementById('blindScannerProductTitle').textContent = title;
+            document.getElementById('blindScannerCounterText').textContent = subtitle;
+        }
+
+        function openAddItemModal(prefillBarcode) {
+            document.getElementById('newItemBarcode').value = prefillBarcode || '';
+            document.getElementById('newItemName').value = '';
+            document.getElementById('newItemPrice').value = '0';
+            document.getElementById('addItemModal').classList.remove('hidden');
+            setTimeout(() => document.getElementById('newItemName').focus(), 50);
+        }
+        function closeAddItemModal() { document.getElementById('addItemModal')?.classList.add('hidden'); focusScanner(); }
+
+        function confirmAddNewItem() {
+            const barcode = cleanBarcodeValue(document.getElementById('newItemBarcode').value);
+            const name = document.getElementById('newItemName').value.trim();
+            const price = cleanNumberValue(document.getElementById('newItemPrice').value);
+            if (!name) { showToast('Введіть назву товару!', 'warning'); return; }
+            const newItem = {
+                id: 'new_' + Date.now(), barcode, name, expectedQty: 0, scannedQty: 1, reservedQty: 0, price,
+                extraDetails: { 'Джерело': 'Додано під час переобліку (Пересорт)' }
+            };
+            inventoryItems.unshift(newItem);
+            lastScannedId = newItem.id;
+            lastScannedStatus = 'overstock';
+            saveState(); renderAll(); closeAddItemModal();
+            playBeep('overstock'); triggerScanFlash('overstock');
+            showToast(t('toastOverstockAdded', { name }), 'warning');
+        }
+
+        function requestClearInventory() { document.getElementById('confirmClearModal')?.classList.remove('hidden'); }
+        function closeConfirmClearModal() { document.getElementById('confirmClearModal')?.classList.add('hidden'); }
+        function executeClearInventory() {
+            inventoryItems = [];
+            currentSessionMeta = { id: null, title: '', createdAt: null };
+            lastScannedId = null;
+            saveState(true); renderAll(); closeConfirmClearModal();
+            showToast(t('toastCleared'), 'info');
+        }
+
+        function openProductFullCard(itemId) {
+            const item = inventoryItems.find(i => i.id === itemId);
+            if (!item) return;
+            document.getElementById('fullCardTitle').textContent = item.name;
+            document.getElementById('fullCardCodeBadge').textContent = item.productCodeId ? `ID: ${item.productCodeId}` : '';
+            document.getElementById('fullCardPriceBadge').textContent = t('cardPriceBadge', { price: Number(item.price || 0).toFixed(2) });
+            document.getElementById('fullCardStockBadge').textContent = t('cardStockBadge', { exp: item.expectedQty, fact: item.scannedQty });
+            const bcBadge = document.getElementById('fullCardBarcodeBadge');
+            if (item.barcode) { bcBadge.textContent = `ШК: ${item.barcode}`; bcBadge.classList.remove('hidden'); }
+            else bcBadge.classList.add('hidden');
+
+            const fallbackImg = makeOfflinePlaceholderSvg('Немає фото');
+            document.getElementById('fullCardPhotoWrap').innerHTML = item.imageUrl
+                ? `<img src="${escapeHtml(item.imageUrl)}" alt="${escapeHtml(item.name)}" onerror="this.onerror=null;this.src='${fallbackImg}';" class="w-full h-full object-contain">`
+                : `<div class="text-center text-dim p-4"><div class="text-3xl mb-1">🖼️</div><div class="text-xs font-medium">${t('cardNoPhoto')}</div></div>`;
+
+            const entries = item.extraDetails ? Object.entries(item.extraDetails) : [];
+            document.getElementById('fullCardSpecsContainer').innerHTML = !entries.length
+                ? `<div class="text-xs text-dim col-span-full">${t('cardNoSpecs')}</div>`
+                : entries.map(([k, v]) => {
+                    const isLong = String(v).length > 45;
+                    const formattedVal = /^https?:\/\//i.test(v)
+                        ? `<a href="${escapeHtml(v)}" target="_blank" class="text-blue-600 dark:text-blue-400 underline font-semibold break-all">${escapeHtml(v)}</a>`
+                        : `<div class="text-xs text-main font-medium mt-1 whitespace-pre-line break-words leading-relaxed">${escapeHtml(v)}</div>`;
+                    return `<div class="${isLong ? 'sm:col-span-2' : ''} p-3 rounded-xl bg-muted-theme border border-theme"><div class="text-[10px] font-extrabold uppercase tracking-wider text-dim">${escapeHtml(k)}</div>${formattedVal}</div>`;
+                }).join('');
+
+            document.getElementById('fullCardAddPickBtn').onclick = () => {
+                adjustItemScanned(item.id, 1);
+                document.getElementById('fullCardStockBadge').textContent = t('cardStockBadge', { exp: item.expectedQty, fact: item.scannedQty });
+            };
+            document.getElementById('productFullCardModal').classList.remove('hidden');
+        }
+        function closeProductFullCard() { document.getElementById('productFullCardModal')?.classList.add('hidden'); }
+
+        function focusScanner() {
+            if (activeTabName === 'inventory') document.getElementById('scannerInput')?.focus();
+        }
+
+        function escapeHtml(str) {
+            return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#039;');
+        }
+
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toastContainer');
+            if (!container) return;
+            const colors = {
+                success: 'bg-emerald-600/95 text-white border border-emerald-400/30',
+                error: 'bg-rose-600/95 text-white border border-rose-400/30',
+                warning: 'bg-purple-600/95 text-white border border-purple-400/30',
+                info: 'bg-slate-900/95 text-white border border-white/15'
+            };
+            const toast = document.createElement('div');
+            toast.className = `${colors[type] || colors.info} backdrop-blur-md px-4 py-3 rounded-xl shadow-xl text-xs sm:text-sm font-semibold pointer-events-auto transition-all duration-300`;
+            toast.textContent = message;
+            container.appendChild(toast);
+            setTimeout(() => { toast.style.opacity = '0'; toast.style.transform = 'translateY(6px)'; setTimeout(() => toast.remove(), 280); }, 2800);
+        }
+
+        // =========================================================================
+        // 11. ІНІЦІАЛІЗАЦІЯ
+        // =========================================================================
+        window.addEventListener('DOMContentLoaded', async () => {
+            await loadState();
+            applyTheme();
+            applyLanguage();
+            switchAppModule('inventory');
+            renderAll();
+            updateDesktopStorageBanner();
+
+            if (isDesktopApp) {
+                window.desktopAPI.onHotkeyScanner(() => openBlindScannerMode());
+                window.desktopAPI.onHotkeySave(async () => {
+                    await saveState(true);
+                    showToast(t('toastSaved'), 'success');
+                });
+                window.addEventListener('beforeunload', () => SafeStorage.flushDesktopSave(true));
+            }
+
+            document.getElementById('scannerInput')?.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') { e.preventDefault(); triggerManualBarcodeSubmit(); }
+            });
+            document.getElementById('blindScannerInput')?.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    const code = e.target.value;
+                    e.target.value = '';
+                    document.getElementById('blindScannerSuggestions')?.classList.add('hidden');
+                    processBarcodeScan(code, true);
+                }
+            });
+
+            document.addEventListener('click', (e) => {
+                const sIn = document.getElementById('smartSearchInput'), sDd = document.getElementById('searchSuggestionsDropdown');
+                if (sIn && sDd && !sIn.contains(e.target) && !sDd.contains(e.target)) sDd.classList.add('hidden');
+                const bIn = document.getElementById('blindScannerInput'), bDd = document.getElementById('blindScannerSuggestions');
+                if (bIn && bDd && !bIn.contains(e.target) && !bDd.contains(e.target)) bDd.classList.add('hidden');
+            });
+
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape') {
+                    closeBlindScannerMode();
+                    closeAddItemModal();
+                    closeConfirmClearModal();
+                    closeProductFullCard();
+                    closeColumnMapper();
+                } else if (!isDesktopApp && e.key === 'F2') {
+                    e.preventDefault(); openBlindScannerMode();
+                } else if (!isDesktopApp && (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
+                    e.preventDefault(); saveState(true); showToast('💾 Дані збережено!', 'success');
+                }
+            });
+        });
+    </script>
+</body>
+</html>
