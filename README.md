@@ -1,97 +1,98 @@
-<div align="center">
+# Переоблік PRO / Pereoblik PRO — v1.2.0
 
-<img src="build/icon.png" alt="Pereoblik PRO Logo" width="112" height="112" />
+![Platform](https://img.shields.io/badge/Platform-Windows%2010%2F11%20x64-0078D6?style=flat-square&logo=windows)
+![Version](https://img.shields.io/badge/Version-1.2.0-4F46E5?style=flat-square)
+![Offline](https://img.shields.io/badge/Mode-100%25%20Offline-10B981?style=flat-square)
+![Updates](https://img.shields.io/badge/Auto--Update-GitHub%20Releases-181717?style=flat-square&logo=github)
 
-# Pereoblik PRO (Переоблік PRO)
-
-**Free offline Windows desktop app for fast barcode inventory, stocktaking, Excel/CSV/Word import & analytics. (UA / EN)**
-
-**Безкоштовний офлайн-застосунок для Windows: швидка інвентаризація штрих-кодів, переоблік, імпорт Excel/CSV/Word та аналітика. (UA / EN)**
-
-<p>
-  <img src="https://img.shields.io/badge/Windows-10%20%2F%2011-0078D6?style=for-the-badge&logo=windows&logoColor=white" alt="Windows 10/11" />
-  <img src="https://img.shields.io/badge/Mode-100%25%20Offline-10B981?style=for-the-badge" alt="100% Offline" />
-  <img src="https://img.shields.io/badge/Price-Free-2563EB?style=for-the-badge" alt="Free" />
-  <img src="https://img.shields.io/badge/Release-v1.1.0-6366F1?style=for-the-badge" alt="v1.1.0" />
-  <img src="https://img.shields.io/badge/Language-UA%20%7C%20EN-F59E0B?style=for-the-badge" alt="UA / EN" />
-</p>
-
-<p>
-  <a href="https://github.com/VTsesak/pereoblik-pro/releases/latest/download/Pereoblik-PRO-Setup-1.1.0.exe">
-    <img src="https://img.shields.io/badge/⬇️%20Download%20Pereoblik%20PRO%20v1.1.0%20(.exe)-2563EB?style=for-the-badge" alt="Download Pereoblik PRO Setup" />
-  </a>
-</p>
-
-**[English](#english) | [Українська](#українська)**
-
-</div>
+> 🇺🇦 **[Українська версія](#-українська-версія)** | 🇬🇧 **[English version](#-english-version)**
 
 ---
 
-## English
+## 🇺🇦 Українська версія
 
-**Pereoblik PRO** is a fast, modern, 100% offline desktop application for Windows designed for effortless barcode stocktaking and inventory management. Built with Electron, it stores all your data and automatic daily backups locally — no internet, no cloud subscriptions, no registration required.
+**Переоблік PRO v1.2.0** — повноцінний локальний бізнес-застосунок для швидкої офлайн-інвентаризації на складі, у магазині чи аптеці.
 
-### What's New in v1.1.0
+### Що нового у v1.2.0
+- **🏪 Профіль бізнесу при першому запуску:** назва магазину/складу та логотип автоматично додаються у підсумкові звіти, **Друк / PDF**, експорт **Excel** та друковані етикетки штрих-кодів.
+- **👥 Користувачі, ролі та обов’язковий екран входу:**
+  - `Адміністратор` (повний доступ, закриття/розблокування ревізій, Audit Log, налаштування безпеки) та `Працівник` (сканування, пауза, збереження на перевірку);
+  - паролі зберігаються виключно як **SHA-256 хеш із сіллю**;
+  - обов’язковий вхід при кожному запуску (прямий пароль для 1 користувача або вибір профілю для 2+).
+- **🔑 Офлайн-відновлення пароля (Recovery Key):** унікальний код `PRO-XXXX-XXXX-XXXX` із можливістю копіювання, збереження у `.txt`, скидання пароля без втрати даних та перегенерації в Налаштуваннях.
+- **🔐 Захищене закриття ревізії + Фінансовий звіт «Власника»:**
+  - **Працівник** бачить лише **`💾 Зберегти`**, **Адміністратор** — **`💾 Зберегти`** і **`🔒 Остаточно закрити переоблік`** (по паролю);
+  - типи зберігання: **`⏳ Тимчасовий (14 днів)`** або **`🔒 Постійний (Ревізійний, 10–15+ років)`** (захищений від видалення);
+  - фінансовий підсумок (недостача, пересорт, чистий результат), **індикатор чесності** (% сканер / ручний ввід), **Друк / PDF**, експорт **Excel** та **Тільки розбіжностей**;
+  - режим «Тільки читання» для закритих архівів.
+- **🚫 Зняті з обліку товари (`isDiscontinued`):** виключаються з прогрес-бару й активної недостачі; при скануванні з’являється попередження з кнопкою **`✅ Поновити (+1 шт.)`**.
+- **👁 Сліпий переоблік (Анти-підглядання):** приховує колонки *«По базі»* та *«Різниця»* для Працівника.
+- **📋 Журнал дій (Audit Log):** фіксує всі сканування, ручні зміни, `Ctrl+Z`, зміни статусу «Знятий», закриття й розблокування (видно лише Адміну у звіті).
+- **⚡ Швидкість на складі:** множник коробочного сканування (**`*N` / `F4`**), стрічка **«Останні 5 піків» + `Ctrl+Z`**, а також **`⚠️ Топ проблемних товарів`** у Статистиці.
+- **📖 Вбудована інструкція «від А до Я» (UA/EN):** живий пошук і швидкий зміст по всіх функціях.
+- **✨ Дизайн і комфорт:** кастомний заголовок у стилі **macOS (світлофор)**, мінімалістична іконка 2026, компактна панель імпорту з кнопкою **`ℹ️`**, м’які звуки **Apple/iOS** (`sine`/`triangle`), **Light / Dark / System** теми.
+- **🛡️ Гарантована безпека даних при оновленнях:**
+  - усі дані зберігаються виключно в `%APPDATA%\PereoblikPro\`;
+  - атомарний запис (`.tmp` → `fs.renameSync`) + **Crash Recovery**;
+  - версіонування бази (`schemaVersion: 4`) та м’яка авто-міграція без втрат;
+  - автоматичний **перед-оновлювальний бекап** `pre_update_v{OLD}_to_v{NEW}.json` + підтримка **другої папки бекапів** (Google Drive, OneDrive, флешка).
 
-- **Auto-updates via GitHub Releases (`electron-updater`)**: Check for new versions directly in **Settings → Software updates** or receive quiet notifications on launch.
-- **Offline Barcode Label Printing (`🖨 Print label`)**: Open any product card to preview and print compact Code 128B vector labels (`58×40 mm`, `50×30 mm`, or regular printer) with name, price, SKU, and barcode.
-- **Faster Hotkeys**: `F2` (blind scanner mode), `Ctrl+S` (save current stocktake to pause), `Ctrl+E` (quick Excel export).
-- **Upgraded UA / EN Segmented Switcher with crisp SVG flags**: Always renders properly on Windows, instantly switches the entire interface, and saves your preference locally.
-- **Full NSIS Windows Installer**: Classic wizard with install folder selection, Desktop shortcut, and Start Menu shortcut.
+### Основні можливості
+- **100% офлайн-робота** (локальні `tailwindcss.js`, `xlsx.full.min.js`, `jszip.min.js`, шрифти `Inter`).
+- **Універсальний імпорт:** `.xlsx`, `.xls`, `.csv`, `.tsv`, `.txt`, Word `.docx` + візуальний **Column Mapper** і шаблони CRM.
+- **Офлайн-друк етикеток** (`Code 128B`) для 58×40, 50×30 мм та А4.
+- **Двомовний інтерфейс:** миттєве перемикання **`UA / EN`**.
+- **Автооновлення** через GitHub Releases (`electron-updater`).
 
-### Key Features & Workflow
-
-- **Fast Barcode Scanning (`1 beep = +1 pc`)** with fullscreen **blind scanning mode (`F2`)** and Web Audio API cues.
-- **Color-Coded Status Logic**: Shortage (`−`, red) → Matched (`0`, green, moves to bottom) → Overstock (`+`, purple).
-- **Reservations & Shipments Tracking**: Separate `+Reserve` (`Бронь`) counter for courier orders (e.g., Nova Poshta).
-- **Smart Multi-Format Import & Column Mapper**: `.xlsx`, `.xls`, `.csv`, `.tsv`, `.txt`, `.docx` with auto-detection, manual mapping, and saved CRM templates.
-- **No-Barcode Search**: Search by name, price, SKU/article, or barcode.
-- **100% Offline Local Storage**: Atomic writes and daily backups at `%APPDATA%\PereoblikPro\`.
-
-### Installation
-
-1. Download **`Pereoblik-PRO-Setup-1.1.0.exe`** from the **[Latest GitHub Release](https://github.com/VTsesak/pereoblik-pro/releases/latest)**.
-2. Run the installer and follow the setup wizard (choose your folder and create Desktop / Start Menu shortcuts).
-3. Launch **Pereoblik PRO** and switch between **UA** and **EN** anytime in the top header or **Settings**.
-
-> **Note about Windows SmartScreen:**  
-> Because **Pereoblik PRO** is a free, independent app without a paid code-signing certificate, Windows may show a SmartScreen notice (*"Windows protected your PC"*). Click **"More info"** → **"Run anyway"**.
-
----
-
-## Українська
-
-**Переоблік PRO** — швидкий, сучасний та повністю офлайновий настільний застосунок для Windows, створений для зручної інвентаризації й переобліку товарів за штрих-кодами. Усі дані, налаштування та щоденні бекапи зберігаються локально на вашому комп’ютері — без інтернету, підписок і реєстрацій.
-
-### Що нового у v1.1.0
-
-- **Автооновлення з GitHub Releases (`electron-updater`)**: кнопка **«Перевірити оновлення»** у розділі **«Налаштування»** та автоматична перевірка нових версій при запуску.
-- **Офлайн-друк етикеток / штрих-кодів (`🖨 Друк етикетки`)**: прямо з повної картки товару можна сформувати й роздрукувати компактну етикетку (**58×40 мм**, **50×30 мм** або звичайний принтер) із назвою, ціною, артикулом та векторним SVG-штрих-кодом **Code 128B**.
-- **Гарячі клавіші**: `F2` (повноекранне сліпе сканування), `Ctrl+S` (зберегти поточний стан на паузу), `Ctrl+E` (швидкий експорт в Excel).
-- **Виправлений та оновлений перемикач мов `UA | EN` з чіткими SVG-прапорцями**: миттєве й повне перемикання всього інтерфейсу (шапка, вкладки, таблиці, модальні вікна, налаштування, тости).
-- **Повноцінний NSIS-інсталятор Windows**: класичне встановлення з вибором папки, ярликом на робочому столі та у меню «Пуск».
-
-### Основні можливості та принципи роботи
-
-- **Швидке сканування штрих-кодом (`1 пік = +1 шт.`)** та повноекранний режим **«сліпого сканування» (`F2`)** зі звуковими підказками.
-- **Колірна логіка статусів**: Недостача (`−`, червоний) → Зійшлося (`0`, зелений, опускається вниз) → Пересорт (`+`, фіолетовий).
-- **Облік бронювань / відправок (Нова Пошта)**: окрема кнопка `+Бронь`.
-- **Розумний імпорт файлів**: `.xlsx`, `.xls`, `.csv`, `.tsv`, `.txt`, `.docx` із ручним та автоматичним співставленням колонок (**Column Mapper**) під будь-які CRM.
-- **Пошук товарів без штрих-коду**: за назвою, ціною або артикулом.
-- **Повна офлайн-робота та автозбереження**: атомарний запис і щоденні бекапи у `%APPDATA%\PereoblikPro\`.
-
-### Покрокова інструкція встановлення
-
-1. Завантажте **`Pereoblik-PRO-Setup-1.1.0.exe`** зі сторінки **[останнього релізу на GitHub](https://github.com/VTsesak/pereoblik-pro/releases/latest)**.
-2. Запустіть інсталятор і пройдіть майстер встановлення (вибір папки, ярлик на робочому столі та в меню «Пуск»).
-3. Відкрийте **Переоблік PRO** та за потреби перемикайте мову **UA / EN** у шапці або в розділі **«Налаштування»**.
-
-> **Примітка про Windows SmartScreen:**  
-> Оскільки це безкоштовна незалежна програма без платного сертифіката підпису коду, Windows може показати попередження SmartScreen (*«Windows захистила ваш ПК»*). Натисніть **«Детальніше»** → **«Все одно виконати»**.
+### Гарячі клавіші
+| Клавіша | Дія |
+|---|---|
+| `F2` | Повноекранний режим сканера |
+| `F4` / `*N` | Множник кількості для ящиків (напр. `*20`) |
+| `Ctrl + Z` | Скасувати останній пік |
+| `Ctrl + S` | Зберегти поточний переоблік на паузу |
+| `Ctrl + E` | Експортувати список в Excel |
+| `F11` | Повноекранний режим вікна |
+| `Esc` | Закрити активне вікно / сканер |
 
 ---
 
-<div align="center">
-  <a href="https://github.com/VTsesak/pereoblik-pro/releases/latest"><strong>⬇️ Завантажити останній реліз / Download Latest Release (v1.1.0)</strong></a>
-</div>
+## 🇬🇧 English Version
+
+**Pereoblik PRO v1.2.0** is a full-featured local Windows desktop application for fast, secure, 100% offline warehouse and retail stocktaking.
+
+### What's New in v1.2.0
+- **🏪 Business Profile Onboarding:** store name and optional logo automatically appear in final reports, **Print / PDF**, **Excel** exports, and printed barcode labels.
+- **👥 Users, Roles & Mandatory Sign-in:**
+  - `Administrator` (full access, lock/unlock revisions, Audit Log, security settings) and `Staff` (scan, pause, save for review);
+  - salted **SHA-256** password hashing;
+  - mandatory sign-in screen on every launch (direct password prompt for 1 user, profile picker for 2+).
+- **🔑 Offline Recovery Key (`PRO-XXXX-XXXX-XXXX`):** copy or save to `.txt`, reset Admin password offline with zero data loss, and regenerate anytime in Settings.
+- **🔐 Protected Closing & Owner Financial Report:**
+  - **Staff** sees only **`💾 Save`**, **Admin** sees both **`💾 Save`** and **`🔒 Lock & close stocktake`** (password-protected);
+  - retention types: **`⏳ Temporary (14 days)`** or **`🔒 Permanent (Audit, 10–15+ years)`** (deletion-protected);
+  - Owner Financial Summary (shortage, overstock, net result), **Honesty Indicator** (% scanner vs manual), **Print / PDF**, **Excel export**, and **Discrepancies-only export**;
+  - Read-only archive mode for closed revisions.
+- **🚫 Discontinued Items (`isDiscontinued`):** excluded from progress bar and active shortages; scanning triggers a warning prompt to **`✅ Restore (+1 pc)`**.
+- **👁 Blind Stocktake (Anti-peek):** hides *Expected* and *Diff* columns for Staff.
+- **📋 Audit Log:** tracks scanner vs manual edits, `Ctrl+Z` undos, discontinued toggles, close, and unlock events (Admin-only).
+- **⚡ Warehouse Speed:** box multiplier (**`*N` / `F4`**), **Last 5 scans + `Ctrl+Z`**, and **`⚠️ Top problematic products`** in Analytics.
+- **📖 Built-in A-to-Z User Guide (UA/EN):** searchable guide with quick table of contents.
+- **✨ Modern Polish:** custom **macOS traffic-lights title bar**, minimalist 2026 squircle icon, compact upload bar with **`ℹ️`** format guide, soft **Apple/iOS-style sounds** (`sine`/`triangle`), and **Light / Dark / System** themes.
+- **🛡️ Guaranteed Upgrade Safety:**
+  - strict separation: all user data stays in `%APPDATA%\PereoblikPro\`;
+  - atomic `.tmp` writes + **Crash Recovery**;
+  - automatic **`schemaVersion: 4`** soft migration (never wipes legacy data);
+  - automatic **pre-update backup** (`pre_update_v{OLD}_to_v{NEW}.json`) + optional **secondary backup folder** (Google Drive, OneDrive, USB drive).
+
+### Installation & Updates
+1. Download **`Pereoblik-PRO-Setup-1.2.0.exe`** from [GitHub Releases](https://github.com/VTsesak/pereoblik-pro/releases/latest).
+2. Run the NSIS installer (choose installation directory; creates Desktop & Start Menu shortcuts).
+3. Future updates are delivered automatically via `electron-updater` and GitHub Releases (`latest.yml` + `.blockmap`).
+
+### Development
+```bash
+npm install
+npm start       # Launch Electron dev preview
+npm run build   # Build NSIS installer (.exe, .blockmap, latest.yml)
+```

@@ -1,6 +1,7 @@
 const { app, BrowserWindow, ipcMain, Menu, screen, shell, dialog, nativeTheme } = require('electron');
 const path = require('path');
 const fs = require('fs');
+const crypto = require('crypto');
 
 let autoUpdater = null;
 try {
@@ -29,8 +30,52 @@ function getPaths() {
     const userData = app.getPath('userData');
     const dbPath = path.join(userData, 'pereoblik_db.json');
     const backupsDir = path.join(userData, 'backups');
+    const systemDir = path.join(userData, 'system');
+    const recoveryKeyPath = path.join(systemDir, 'recovery_key.txt');
     const windowStatePath = path.join(userData, 'window_state.json');
-    return { userData, dbPath, backupsDir, windowStatePath };
+    const crashLockPath = path.join(userData, 'session_active.lock');
+    return { userData, dbPath, backupsDir, systemDir, recoveryKeyPath, windowStatePath, crashLockPath };
+}
+
+function hashPasswordNode(password, existingSalt = null) {
+    const salt = existingSalt || crypto.randomBytes(16).toString('hex');
+    const hash = crypto.createHash('sha256').update(`${salt}:${String(password)}`).digest('hex');
+    return { hash, salt };
+}
+
+function verifyPasswordNode(password, salt, expectedHash) {
+    if (!salt || !expectedHash) return false;
+    const { hash } = hashPasswordNode(password, salt);
+    try {
+        return crypto.timingSafeEqual(Buffer.from(hash, 'hex'), Buffer.from(String(expectedHash), 'hex'));
+    } catch (_) {
+        return false;
+    }
+}
+
+function mirrorBackupToSecondary(sourceFile, secondaryDir, keepCount = 60) {
+    if (!secondaryDir || typeof secondaryDir !== 'string') return { ok: false, reason: 'not_configured' };
+    try {
+        if (!fs.existsSync(secondaryDir)) {
+            fs.mkdirSync(secondaryDir, { recursive: true });
+        }
+        const fileName = path.basename(sourceFile);
+        const target = path.join(secondaryDir, fileName);
+        fs.copyFileSync(sourceFile, target);
+
+        const files = fs.readdirSync(secondaryDir)
+            .filter(f => f.startsWith('pereoblik_backup_') && f.endsWith('.json'))
+            .sort()
+            .reverse();
+        const toDelete = files.slice(Math.max(14, keepCount));
+        toDelete.forEach(f => {
+            try { fs.unlinkSync(path.join(secondaryDir, f)); } catch (_) {}
+        });
+        return { ok: true, target };
+    } catch (err) {
+        console.warn('Secondary backup mirror failed:', err.message);
+        return { ok: false, error: err.message };
+    }
 }
 
 function ensureDir(dirPath) {
@@ -62,14 +107,134 @@ function atomicWriteJson(targetPath, data) {
     }
 }
 
-function loadDatabaseFromDisk() {
+const CURRENT_SCHEMA_VERSION = 4;
+
+function sanitizeVersion(v) {
+    return String(v || 'legacy').replace(/[^a-zA-Z0-9._-]/g, '_');
+}
+
+function createPreUpdateBackup(oldVersion, newVersion, secondaryDir = '') {
     const { dbPath, backupsDir } = getPaths();
+    if (!fs.existsSync(dbPath)) {
+        return { ok: false, reason: 'no_db' };
+    }
+    ensureDir(backupsDir);
+    const oldV = sanitizeVersion(oldVersion || 'unknown');
+    const newV = sanitizeVersion(newVersion || app.getVersion());
+    const fileName = `pre_update_v${oldV}_to_v${newV}.json`;
+    const target = path.join(backupsDir, fileName);
+    fs.copyFileSync(dbPath, target);
+
+    const mirrorResult = secondaryDir
+        ? mirrorBackupToSecondary(target, secondaryDir, 60)
+        : { ok: false, reason: 'not_configured' };
+
+    return { ok: true, fileName, target, secondaryMirrored: Boolean(mirrorResult.ok) };
+}
+
+function migrateDatabase(db, currentAppVersion = '1.2.0') {
+    const safeDb = (db && typeof db === 'object' && !Array.isArray(db)) ? { ...db } : {};
+    const prevVersion = safeDb.lastAppVersion || '1.0.0';
+    const prevSchema = Number(safeDb.schemaVersion || 1);
+    let changed = false;
+
+    if (prevSchema < CURRENT_SCHEMA_VERSION) {
+        safeDb.schemaVersion = CURRENT_SCHEMA_VERSION;
+        changed = true;
+    }
+    if (safeDb.lastAppVersion !== currentAppVersion) {
+        safeDb.lastAppVersion = currentAppVersion;
+        changed = true;
+    }
+
+    // Безпечне доповнення налаштувань (без перезапису існуючих значень!)
+    if (!safeDb.pereoblik_pro_settings_v2 || typeof safeDb.pereoblik_pro_settings_v2 !== 'object') {
+        safeDb.pereoblik_pro_settings_v2 = {};
+        changed = true;
+    }
+    const s = safeDb.pereoblik_pro_settings_v2;
+    const settingDefaults = {
+        lang: 'uk',
+        theme: 'light',
+        soundEnabled: true,
+        soundVolume: 70,
+        backupKeepDays: 14,
+        blindMode: false,
+        secondaryBackupDir: '',
+        crmTemplates: [],
+        users: [],
+        activeUserId: null,
+        business: { name: '', logoDataUrl: '' }
+    };
+    Object.entries(settingDefaults).forEach(([k, defVal]) => {
+        if (s[k] === undefined || s[k] === null) {
+            s[k] = defVal;
+            changed = true;
+        }
+    });
+    if (!s.businessProfile) {
+        s.businessProfile = s.business;
+    }
+
+    // Активний переоблік
+    if (!safeDb.pereoblik_pro_active_v2 || typeof safeDb.pereoblik_pro_active_v2 !== 'object') {
+        safeDb.pereoblik_pro_active_v2 = { meta: { id: null, title: '', createdAt: null, auditLog: [], recentScans: [] }, items: [] };
+        changed = true;
+    } else {
+        if (!safeDb.pereoblik_pro_active_v2.meta) safeDb.pereoblik_pro_active_v2.meta = { id: null, title: '', createdAt: null };
+        if (!Array.isArray(safeDb.pereoblik_pro_active_v2.meta.auditLog)) { safeDb.pereoblik_pro_active_v2.meta.auditLog = []; changed = true; }
+        if (!Array.isArray(safeDb.pereoblik_pro_active_v2.meta.recentScans)) { safeDb.pereoblik_pro_active_v2.meta.recentScans = []; changed = true; }
+        if (Array.isArray(safeDb.pereoblik_pro_active_v2.items)) {
+            safeDb.pereoblik_pro_active_v2.items.forEach(item => {
+                if (item && item.isDiscontinued === undefined) { item.isDiscontinued = false; changed = true; }
+                if (item && item.reservedQty === undefined) { item.reservedQty = 0; changed = true; }
+            });
+        }
+    }
+
+    // Архів переобліків (100% збереження старих записів за всі роки)
+    if (!Array.isArray(safeDb.pereoblik_pro_archive_v2)) {
+        safeDb.pereoblik_pro_archive_v2 = [];
+        changed = true;
+    } else {
+        safeDb.pereoblik_pro_archive_v2.forEach(sess => {
+            if (!sess || typeof sess !== 'object') return;
+            if (!Array.isArray(sess.auditLog)) { sess.auditLog = []; changed = true; }
+            if (!Array.isArray(sess.recentScans)) { sess.recentScans = []; changed = true; }
+            if (!sess.storageType) { sess.storageType = 'temporary'; changed = true; }
+            if (Array.isArray(sess.items)) {
+                sess.items.forEach(item => {
+                    if (item && item.isDiscontinued === undefined) { item.isDiscontinued = false; changed = true; }
+                    if (item && item.reservedQty === undefined) { item.reservedQty = 0; changed = true; }
+                });
+            }
+        });
+    }
+
+    return { db: safeDb, changed, prevVersion, prevSchema };
+}
+
+function loadDatabaseFromDisk() {
+    const { dbPath, backupsDir, crashLockPath } = getPaths();
+    const hadCrashLock = fs.existsSync(crashLockPath);
+    const currentVer = app.getVersion();
 
     if (fs.existsSync(dbPath)) {
         try {
             const raw = fs.readFileSync(dbPath, 'utf8');
             const parsed = JSON.parse(raw);
-            return { ok: true, data: parsed, source: 'primary', path: dbPath };
+            const oldVer = parsed?.lastAppVersion || '1.0.0';
+            const secondaryDir = parsed?.pereoblik_pro_settings_v2?.secondaryBackupDir || '';
+
+            if (oldVer !== currentVer) {
+                createPreUpdateBackup(oldVer, currentVer, secondaryDir);
+            }
+
+            const { db: migrated, changed } = migrateDatabase(parsed, currentVer);
+            if (changed) {
+                atomicWriteJson(dbPath, migrated);
+            }
+            return { ok: true, data: migrated, source: 'primary', path: dbPath, hadCrashLock };
         } catch (err) {
             console.error('Помилка читання основної БД:', err);
         }
@@ -86,13 +251,13 @@ function loadDatabaseFromDisk() {
                 try {
                     const backupRaw = fs.readFileSync(path.join(backupsDir, file), 'utf8');
                     const parsed = JSON.parse(backupRaw);
-                    return { ok: true, data: parsed, source: `backup:${file}`, path: dbPath };
+                    return { ok: true, data: parsed, source: `backup:${file}`, path: dbPath, hadCrashLock };
                 } catch (_) {}
             }
         } catch (_) {}
     }
 
-    return { ok: true, data: null, source: 'empty', path: dbPath };
+    return { ok: true, data: null, source: 'empty', path: dbPath, hadCrashLock };
 }
 
 function listBackups() {
@@ -112,7 +277,7 @@ function listBackups() {
         .sort((a, b) => b.modifiedAt.localeCompare(a.modifiedAt));
 }
 
-function createAutoBackup(force = false, maxBackups = 14) {
+function createAutoBackup(force = false, maxBackups = 14, tag = '', secondaryDir = '') {
     const { dbPath, backupsDir } = getPaths();
     if (!fs.existsSync(dbPath)) {
         return { ok: false, reason: 'no_db' };
@@ -121,29 +286,36 @@ function createAutoBackup(force = false, maxBackups = 14) {
     ensureDir(backupsDir);
     const today = new Date().toISOString().slice(0, 10); // YYYY-MM-DD
     const timePart = force ? `_${new Date().toTimeString().slice(0, 8).replace(/:/g, '-')}` : '';
-    const backupFile = path.join(backupsDir, `pereoblik_backup_${today}${timePart}.json`);
+    const safeTag = tag ? `_${String(tag).replace(/[^a-zA-Z0-9_-]/g, '')}` : '';
+    const backupFile = path.join(backupsDir, `pereoblik_backup_${today}${timePart}${safeTag}.json`);
 
     if (!fs.existsSync(backupFile) || force) {
         fs.copyFileSync(dbPath, backupFile);
     }
 
-    const keepCount = Math.max(1, Math.min(90, Number(maxBackups) || 14));
-    const backupFiles = fs.readdirSync(backupsDir)
-        .filter(f => f.startsWith('pereoblik_backup_') && f.endsWith('.json'))
+    // Залишаємо останні maxBackups щоденних бекапів (ревізійні _close та pre_update_ бекапи НІКОЛИ не чіпаємо!)
+    const keepCount = Math.max(1, Math.min(365, Number(maxBackups) || 14));
+    const regularBackups = fs.readdirSync(backupsDir)
+        .filter(f => f.startsWith('pereoblik_backup_') && f.endsWith('.json') && !f.includes('_close') && !f.startsWith('pre_update_'))
         .sort()
         .reverse();
 
-    const toDelete = backupFiles.slice(keepCount);
+    const toDelete = regularBackups.slice(keepCount);
     toDelete.forEach(file => {
         try { fs.unlinkSync(path.join(backupsDir, file)); } catch (_) {}
     });
+
+    const mirrorResult = secondaryDir
+        ? mirrorBackupToSecondary(backupFile, secondaryDir, Math.max(keepCount, 60))
+        : { ok: false, reason: 'not_configured' };
 
     return {
         ok: true,
         backupFile,
         fileName: path.basename(backupFile),
-        totalBackups: Math.min(backupFiles.length, keepCount),
-        date: today
+        totalBackups: listBackups().length,
+        date: today,
+        secondaryMirrored: Boolean(mirrorResult.ok)
     };
 }
 
@@ -225,6 +397,8 @@ function createWindow() {
         minHeight: 640,
         title: 'Переоблік PRO',
         icon: iconPath,
+        frame: false,
+        titleBarStyle: 'hidden',
         backgroundColor: nativeTheme.shouldUseDarkColors ? '#0f172a' : '#f1f5f9',
         show: false,
         autoHideMenuBar: true,
@@ -252,7 +426,7 @@ function createWindow() {
         mainWindow.show();
     });
 
-    // Гарячі клавіші всередині вікна (F11 — повний екран, F2 — сканер, Ctrl+S — пауза/зберегти, Ctrl+E — експорт Excel)
+    // Гарячі клавіші всередині вікна (F11 — повний екран, F2 — сканер, F4 — множник *N, Ctrl+S — пауза/зберегти, Ctrl+E — експорт Excel)
     mainWindow.webContents.on('before-input-event', (event, input) => {
         if (input.type !== 'keyDown') return;
 
@@ -262,6 +436,9 @@ function createWindow() {
         } else if (input.key === 'F2') {
             event.preventDefault();
             mainWindow.webContents.send('hotkey:scanner');
+        } else if (input.key === 'F4') {
+            event.preventDefault();
+            mainWindow.webContents.send('hotkey:multiplier');
         } else if ((input.control || input.meta) && input.key.toLowerCase() === 's') {
             event.preventDefault();
             mainWindow.webContents.send('hotkey:save');
@@ -299,12 +476,25 @@ function createWindow() {
 // =========================================================================
 ipcMain.handle('db:load', async () => loadDatabaseFromDisk());
 
+ipcMain.handle('crypto:hashPassword', async (_event, password, salt) => {
+    return hashPasswordNode(password, salt || null);
+});
+
+ipcMain.handle('crypto:verifyPassword', async (_event, password, salt, expectedHash) => {
+    return verifyPasswordNode(password, salt, expectedHash);
+});
+
 ipcMain.handle('db:save', async (_event, data) => {
     try {
         const { dbPath } = getPaths();
-        atomicWriteJson(dbPath, data);
-        const keepDays = data?.pereoblik_pro_settings_v2?.backupKeepDays || 14;
-        createAutoBackup(false, keepDays);
+        const enriched = (data && typeof data === 'object')
+            ? { ...data, schemaVersion: CURRENT_SCHEMA_VERSION, lastAppVersion: app.getVersion() }
+            : data;
+        atomicWriteJson(dbPath, enriched);
+        const settings = enriched?.pereoblik_pro_settings_v2 || {};
+        const keepDays = settings.backupKeepDays || 14;
+        const secondaryDir = settings.secondaryBackupDir || '';
+        createAutoBackup(false, keepDays, '', secondaryDir);
         return { ok: true, path: dbPath, savedAt: new Date().toISOString() };
     } catch (err) {
         console.error('Помилка збереження БД:', err);
@@ -312,12 +502,41 @@ ipcMain.handle('db:save', async (_event, data) => {
     }
 });
 
-ipcMain.handle('db:backup', async (_event, force = false, maxBackups = 14) => {
+ipcMain.handle('db:backup', async (_event, force = false, maxBackups = 14, tag = '', secondaryDir = '') => {
     try {
-        return createAutoBackup(Boolean(force), maxBackups);
+        return createAutoBackup(Boolean(force), maxBackups, tag, secondaryDir);
     } catch (err) {
         return { ok: false, error: err.message };
     }
+});
+
+ipcMain.handle('db:clearCrashLock', async () => {
+    try {
+        const { crashLockPath } = getPaths();
+        if (fs.existsSync(crashLockPath)) fs.unlinkSync(crashLockPath);
+        return { ok: true };
+    } catch (err) {
+        return { ok: false, error: err.message };
+    }
+});
+
+ipcMain.handle('dialog:selectFolder', async () => {
+    const res = await dialog.showOpenDialog(mainWindow, {
+        title: 'Оберіть папку для додаткових бекапів',
+        properties: ['openDirectory', 'createDirectory']
+    });
+    if (res.canceled || !res.filePaths || !res.filePaths.length) {
+        return { ok: false, canceled: true };
+    }
+    return { ok: true, folderPath: res.filePaths[0] };
+});
+
+ipcMain.handle('shell:openFolder', async (_event, folderPath) => {
+    if (!folderPath || !fs.existsSync(folderPath)) {
+        return { ok: false, error: 'Folder not found' };
+    }
+    await shell.openPath(folderPath);
+    return { ok: true };
 });
 
 ipcMain.handle('db:listBackups', async () => listBackups());
@@ -373,6 +592,58 @@ ipcMain.handle('window:toggleFullScreen', async () => {
     return next;
 });
 
+ipcMain.handle('window:minimize', async () => {
+    if (mainWindow && !mainWindow.isDestroyed()) mainWindow.minimize();
+    return true;
+});
+
+ipcMain.handle('window:maximizeToggle', async () => {
+    if (!mainWindow || mainWindow.isDestroyed()) return false;
+    if (mainWindow.isMaximized()) {
+        mainWindow.unmaximize();
+        return false;
+    } else {
+        mainWindow.maximize();
+        return true;
+    }
+});
+
+ipcMain.handle('window:close', async () => {
+    if (mainWindow && !mainWindow.isDestroyed()) mainWindow.close();
+    return true;
+});
+
+ipcMain.handle('security:saveRecoveryKeyHidden', async (_event, { key, adminName }) => {
+    try {
+        const { systemDir, recoveryKeyPath } = getPaths();
+        ensureDir(systemDir);
+        const content = [
+            'Pereoblik PRO — Admin Recovery Key',
+            `Admin: ${adminName || 'Administrator'}`,
+            `Generated: ${new Date().toISOString()}`,
+            `Key: ${String(key || '')}`,
+            ''
+        ].join('\n');
+        fs.writeFileSync(recoveryKeyPath, content, 'utf8');
+        return { ok: true };
+    } catch (err) {
+        return { ok: false, error: err.message };
+    }
+});
+
+ipcMain.handle('dialog:saveTextFile', async (_event, { defaultName, content }) => {
+    const res = await dialog.showSaveDialog(mainWindow, {
+        title: 'Зберегти файл',
+        defaultPath: defaultName || 'Pereoblik-Recovery-Key.txt',
+        filters: [{ name: 'Text file', extensions: ['txt'] }]
+    });
+    if (res.canceled || !res.filePath) {
+        return { ok: false, canceled: true };
+    }
+    fs.writeFileSync(res.filePath, String(content || ''), 'utf8');
+    return { ok: true, filePath: res.filePath };
+});
+
 ipcMain.handle('dialog:saveJsonBackup', async (_event, { defaultName, content }) => {
     const res = await dialog.showSaveDialog(mainWindow, {
         title: 'Зберегти резервну копію бази',
@@ -394,6 +665,8 @@ function sendUpdateStatus(payload) {
         mainWindow.webContents.send('updater:status', payload);
     }
 }
+
+let latestDownloadedUpdateVersion = '';
 
 function setupAutoUpdater() {
     if (!autoUpdater) return;
@@ -417,6 +690,7 @@ function setupAutoUpdater() {
         });
     });
     autoUpdater.on('update-downloaded', (info) => {
+        latestDownloadedUpdateVersion = info?.version || 'new';
         sendUpdateStatus({
             status: 'downloaded',
             version: info?.version || ''
@@ -460,6 +734,21 @@ ipcMain.handle('updater:download', async () => {
 
 ipcMain.handle('updater:install', async () => {
     if (!autoUpdater || !app.isPackaged) return { ok: false };
+    try {
+        const currentVer = app.getVersion();
+        const targetVer = latestDownloadedUpdateVersion || 'next';
+        const { dbPath } = getPaths();
+        let secondaryDir = '';
+        if (fs.existsSync(dbPath)) {
+            try {
+                const parsed = JSON.parse(fs.readFileSync(dbPath, 'utf8'));
+                secondaryDir = parsed?.pereoblik_pro_settings_v2?.secondaryBackupDir || '';
+            } catch (_) {}
+        }
+        createPreUpdateBackup(currentVer, targetVer, secondaryDir);
+    } catch (err) {
+        console.warn('Pre-update backup failed before install:', err.message);
+    }
     setImmediate(() => autoUpdater.quitAndInstall(false, true));
     return { ok: true };
 });
@@ -472,11 +761,19 @@ app.on('second-instance', () => {
 });
 
 app.whenReady().then(() => {
-    ensureDir(getPaths().userData);
-    ensureDir(getPaths().backupsDir);
+    const paths = getPaths();
+    ensureDir(paths.userData);
+    ensureDir(paths.backupsDir);
     createAutoBackup(false);
     setupAutoUpdater();
     createWindow();
+
+    // Встановлюємо маркер активної сесії після завантаження БД (для виявлення crash recovery)
+    setTimeout(() => {
+        try {
+            fs.writeFileSync(paths.crashLockPath, JSON.stringify({ startedAt: new Date().toISOString() }), 'utf8');
+        } catch (_) {}
+    }, 1500);
 
     // Автоматична тиха перевірка оновлень лише у зібраній версії
     if (autoUpdater && app.isPackaged) {
@@ -484,6 +781,13 @@ app.whenReady().then(() => {
             autoUpdater.checkForUpdates().catch(() => {});
         }, 4000);
     }
+});
+
+app.on('before-quit', () => {
+    try {
+        const { crashLockPath } = getPaths();
+        if (fs.existsSync(crashLockPath)) fs.unlinkSync(crashLockPath);
+    } catch (_) {}
 });
 
 app.on('window-all-closed', () => {

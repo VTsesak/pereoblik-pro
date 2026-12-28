@@ -109,10 +109,55 @@
         /* Статична верхня шапка: суворі незмінні зони */
         .app-header-grid {
             display: grid;
-            grid-template-columns: 220px 1fr 330px;
+            grid-template-columns: 220px 1fr 370px;
             align-items: center;
             gap: 1rem;
         }
+        /* Кастомний заголовок вікна в стилі macOS */
+        .mac-titlebar {
+            height: 36px;
+            -webkit-app-region: drag;
+            user-select: none;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 14px;
+            background: var(--surface-strong);
+            backdrop-filter: blur(22px) saturate(150%);
+            -webkit-backdrop-filter: blur(22px) saturate(150%);
+            border-bottom: 1px solid var(--border);
+            position: sticky;
+            top: 0;
+            z-index: 45;
+        }
+        .mac-traffic-lights {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            -webkit-app-region: no-drag;
+        }
+        .mac-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 9999px;
+            border: 0.5px solid rgba(0, 0, 0, 0.16);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 8px;
+            font-weight: 900;
+            line-height: 1;
+            color: transparent;
+            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+            cursor: pointer;
+            transition: transform 0.12s ease, color 0.12s ease, filter 0.12s ease;
+            padding: 0;
+        }
+        .mac-dot:hover { transform: scale(1.08); }
+        .mac-traffic-lights:hover .mac-dot { color: rgba(30, 20, 10, 0.72); }
+        .mac-dot-close { background: #FF5F56; }
+        .mac-dot-min { background: #FFBD2E; }
+        .mac-dot-max { background: #27C93F; }
         @media (max-width: 1024px) {
             .app-header-grid {
                 grid-template-columns: 1fr;
@@ -206,6 +251,20 @@
 </head>
 <body class="flex flex-col antialiased selection:bg-blue-500/30">
 
+    <!-- Кастомний заголовок вікна в стилі Apple (macOS traffic lights) -->
+    <div id="customTitlebar" class="mac-titlebar">
+        <div class="mac-traffic-lights" role="group" aria-label="Window controls">
+            <button type="button" class="mac-dot mac-dot-close" onclick="window.desktopAPI ? window.desktopAPI.windowClose() : window.close()" title="Закрити">×</button>
+            <button type="button" class="mac-dot mac-dot-min" onclick="window.desktopAPI && window.desktopAPI.windowMinimize()" title="Згорнути">−</button>
+            <button type="button" class="mac-dot mac-dot-max" onclick="window.desktopAPI && window.desktopAPI.windowMaximizeToggle()" title="Розгорнути">⤢</button>
+        </div>
+        <div class="flex items-center gap-2 pointer-events-none">
+            <img src="./vendor/app-icon.png" alt="Pereoblik PRO" class="w-4 h-4 rounded-[4px] shadow-xs">
+            <span data-i18n="appName" class="text-[12px] font-bold text-main tracking-tight">Переоблік PRO</span>
+        </div>
+        <div class="w-12"></div>
+    </div>
+
     <!-- Живий світловий спалах по краях вікна при скануванні -->
     <div id="scanFlashOverlay"></div>
 
@@ -220,15 +279,11 @@
     <!-- ===================================================================== -->
     <!-- СТАТИЧНА ВЕРХНЯ ШАПКА (ЖОДНИХ СТРИБКІВ МІЖ ВКЛАДКАМИ)                 -->
     <!-- ===================================================================== -->
-    <header class="sticky top-0 z-30 glass-strong border-x-0 border-t-0">
+    <header class="sticky top-[36px] z-30 glass-strong border-x-0 border-t-0">
         <div class="max-w-[1400px] mx-auto px-4 sm:px-6 py-2.5 app-header-grid">
             <!-- Ліва зона (фіксована ширина): Логотип -->
             <div class="flex items-center gap-3 justify-self-start min-w-0">
-                <div class="w-10 h-10 shrink-0 rounded-xl bg-gradient-to-br from-blue-600 via-indigo-600 to-violet-600 text-white flex items-center justify-center shadow-lg shadow-blue-600/25 border border-white/20">
-                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
-                    </svg>
-                </div>
+                <img src="./vendor/app-icon.png" alt="Pereoblik PRO" class="w-10 h-10 shrink-0 rounded-xl shadow-lg shadow-indigo-900/25 ring-1 ring-white/20">
                 <div class="min-w-0">
                     <div class="flex items-center gap-1.5">
                         <h1 data-i18n="appName" class="text-base font-extrabold text-main tracking-tight leading-tight">Переоблік PRO</h1>
@@ -272,6 +327,7 @@
                         <svg class="w-4 h-3 rounded-[2px] shrink-0 shadow-xs ring-1 ring-black/10" viewBox="0 0 24 16" aria-hidden="true"><rect width="24" height="16" fill="#012169"/><path d="M0 0l24 16M24 0L0 16" stroke="#fff" stroke-width="3"/><path d="M0 0l24 16M24 0L0 16" stroke="#C8102E" stroke-width="1.5"/><path d="M12 0v16M0 8h24" stroke="#fff" stroke-width="5"/><path d="M12 0v16M0 8h24" stroke="#C8102E" stroke-width="3"/></svg><span>EN</span>
                     </button>
                 </div>
+                <button type="button" onclick="openGuideModal()" class="btn-interactive w-9 h-9 rounded-xl bg-muted-theme hover:bg-blue-500/15 border border-theme flex items-center justify-center text-sm cursor-pointer" data-i18n-title="guideBtnTitle" title="Інструкція користувача (від А до Я)">📖</button>
                 <button type="button" id="quickThemeBtn" onclick="cycleTheme()" class="btn-interactive w-9 h-9 rounded-xl bg-muted-theme hover:bg-blue-500/15 border border-theme flex items-center justify-center text-sm cursor-pointer" data-i18n-title="quickThemeTitle" title="Змінити тему (Світла / Темна / Системна)">
                     <span id="quickThemeIcon">☀️</span>
                 </button>
@@ -279,19 +335,19 @@
         </div>
     </header>
 
-    <!-- Контейнер спливаючих сповіщень (Toast) -->
-    <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+    <!-- Контейнер спливаючих сповіщень (Toast) — завжди поверх усіх модалок без розмиття -->
+    <div id="toastContainer" class="fixed bottom-5 right-5 z-[100] flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
 
     <!-- ===================================================================== -->
     <!-- ВКЛАДКА 1: РОБОЧИЙ СТІЛ ПЕРЕОБЛІКУ                                    -->
     <!-- ===================================================================== -->
     <main id="inventoryMainWorkspace" class="tab-panel flex-1 max-w-[1400px] w-full mx-auto px-4 sm:px-6 py-5 flex flex-col gap-4">
 
-        <!-- Власна панель дій переобліку (тепер НЕ рухає верхнє меню!) -->
+        <!-- Власна панель дій переобліку (компактна, з кнопкою інформації ℹ️) -->
         <section class="glass rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-3">
             <div class="flex items-center gap-2.5 min-w-0">
-                <span class="px-2.5 py-1 rounded-lg bg-blue-500/12 border border-blue-500/20 text-blue-600 dark:text-blue-400 text-[11px] font-extrabold uppercase data-i18n="activeBadge" tracking-wider shrink-0">Активний переоблік</span>
-                <span id="toolbarFileLabel" class="text-xs sm:text-sm font-semibold text-sub truncate">Завантажте Excel, CSV, TSV, TXT або Word (.docx)</span>
+                <span data-i18n="activeBadge" class="px-2.5 py-1 rounded-lg bg-blue-500/12 border border-blue-500/20 text-blue-600 dark:text-blue-400 text-[11px] font-extrabold uppercase tracking-wider shrink-0">Активний переоблік</span>
+                <span id="toolbarFileLabel" class="text-xs sm:text-sm font-semibold text-sub truncate hidden"></span>
             </div>
 
             <div class="flex flex-wrap items-center gap-2">
@@ -302,6 +358,7 @@
                     <span data-i18n="btnUploadFile">Завантажити файл</span>
                     <input type="file" id="fileInput" accept=".xlsx,.xls,.csv,.tsv,.txt,.docx" onchange="handleFileUpload(event)" class="hidden">
                 </label>
+                <button type="button" onclick="openImportInfoModal()" class="btn-interactive w-9 h-9 rounded-full bg-muted-theme hover:bg-blue-500/15 border border-theme text-blue-600 dark:text-blue-300 font-extrabold text-sm flex items-center justify-center cursor-pointer" data-i18n-title="importInfoTitle" title="Інформація про формати файлів">ℹ️</button>
 
                 <button type="button" id="pauseInventoryBtn" disabled onclick="pauseCurrentInventory()" class="btn-interactive bg-amber-500 hover:bg-amber-400 disabled:opacity-40 disabled:cursor-not-allowed text-white px-3.5 py-2 rounded-xl shadow-sm text-xs sm:text-sm font-bold flex items-center gap-1.5 cursor-pointer" data-i18n-title="btnPauseTitle" title="Зберегти переоблік на паузу">
                     <span data-i18n="btnPause">⏸ Пауза</span>
@@ -322,7 +379,7 @@
         </section>
 
         <!-- Картки статистики та анімований прогрес-бар -->
-        <section class="grid grid-cols-2 lg:grid-cols-5 gap-3 sm:gap-4">
+        <section class="grid grid-cols-2 lg:grid-cols-6 gap-3 sm:gap-3.5">
             <div class="col-span-2 lg:col-span-1 glass p-4 rounded-2xl flex flex-col justify-between">
                 <div class="flex items-center justify-between">
                     <span data-i18n="statProgress" class="text-xs font-bold text-dim uppercase tracking-wider">Прогрес</span>
@@ -357,7 +414,16 @@
                 <div id="statOverstock" class="text-2xl sm:text-3xl font-black text-purple-600 dark:text-purple-400 mt-1 tabular-nums">0</div>
                 <div data-i18n="statOverstockHint" class="text-[11px] text-purple-600/80 dark:text-purple-400/80 mt-0.5">Більше ніж по базі</div>
             </button>
+
+            <button type="button" id="filterCardDiscontinued" onclick="setFilter('discontinued')" class="btn-interactive glass p-4 rounded-2xl text-left cursor-pointer border-slate-400/30 hover:border-slate-500/60">
+                <div data-i18n="statDiscontinuedLabel" class="text-xs font-bold text-sub">Знято з обліку</div>
+                <div id="statDiscontinued" class="text-2xl sm:text-3xl font-black text-sub mt-1 tabular-nums">0</div>
+                <div data-i18n="statDiscontinuedHint" class="text-[11px] text-dim mt-0.5">Поза прогресом</div>
+            </button>
         </section>
+
+        <!-- Банер режиму «Сліпий переоблік» -->
+        <div id="blindModeBanner" class="hidden glass px-4 py-2.5 rounded-2xl border-indigo-500/35 bg-indigo-500/10 text-indigo-700 dark:text-indigo-200 text-xs font-bold" data-i18n="blindModeActiveBanner">👁 Увімкнено режим «Сліпий переоблік» — колонки «По базі» та «Різниця» приховані.</div>
 
         <!-- Сканер та розумний пошук -->
         <section class="grid grid-cols-1 lg:grid-cols-2 gap-4">
@@ -374,12 +440,15 @@
                         <span data-i18n="openFullscreen">На весь екран (F2) ↗</span>
                     </button>
                 </div>
-                <div class="flex gap-2">
+                <div class="flex gap-2 items-center">
+                    <span id="multiplierBadge" class="hidden shrink-0 px-2.5 py-2.5 rounded-xl bg-amber-500/20 border border-amber-500/40 text-amber-700 dark:text-amber-300 text-xs font-black cursor-pointer" onclick="openMultiplierModal()">×1</span>
                     <input type="text" id="scannerInput" autocomplete="off" data-i18n-placeholder="scannerPlaceholder" placeholder="Наведіть сканер або введіть штрих-код і натисніть Enter..." class="glass-input flex-1 px-4 py-3 rounded-xl focus:border-blue-500 focus:ring-2 focus:ring-blue-500/25 outline-none font-mono text-base transition">
+                    <button type="button" onclick="openMultiplierModal()" class="btn-interactive px-3 py-3 rounded-xl bg-muted-theme hover:bg-amber-500/15 border border-theme text-sub font-mono font-bold text-xs cursor-pointer" title="F4 — *N">×N</button>
                     <button type="button" onclick="triggerManualBarcodeSubmit()" class="btn-interactive px-5 py-3 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 text-white font-bold text-sm shadow-md shadow-blue-600/20 cursor-pointer">
                         <span data-i18n="btnBeep">Пік</span>
                     </button>
                 </div>
+                <div class="text-[10px] text-dim font-medium" data-i18n="multHint">Введіть *N або F4 для коробочного сканування</div>
             </div>
 
             <div class="glass p-4 rounded-2xl flex flex-col gap-2 relative">
@@ -397,6 +466,9 @@
                 </div>
             </div>
         </section>
+
+        <!-- Стрічка останніх 5 піків + швидке скасування (Ctrl+Z) -->
+        <section id="recentScansStrip" class="glass rounded-2xl px-4 py-2.5 flex items-center justify-between gap-2"></section>
 
         <!-- Таблиця товарів -->
         <section class="glass rounded-2xl overflow-hidden flex flex-col">
@@ -424,11 +496,12 @@
                             <th class="py-3 px-4 w-10">#</th>
                             <th data-i18n="thProductName" class="py-3 px-4">Назва товару</th>
                             <th data-i18n="thPrice" class="py-3 px-4 text-right whitespace-nowrap">Ціна</th>
-                            <th data-i18n="thExpected" class="py-3 px-4 text-center whitespace-nowrap">По базі</th>
+                            <th data-i18n="thExpected" id="thExpectedCol" class="py-3 px-4 text-center whitespace-nowrap">По базі</th>
                             <th data-i18n="thFact" class="py-3 px-4 text-center whitespace-nowrap">Факт (Піки)</th>
                             <th data-i18n="thReserve" class="py-3 px-4 text-center whitespace-nowrap">📦 Бронь</th>
-                            <th data-i18n="thDiff" class="py-3 px-4 text-center whitespace-nowrap">Різниця</th>
+                            <th data-i18n="thDiff" id="thDiffCol" class="py-3 px-4 text-center whitespace-nowrap">Різниця</th>
                             <th data-i18n="thStatus" class="py-3 px-4 text-center whitespace-nowrap">Статус</th>
+                            <th data-i18n="thDiscontinued" class="py-3 px-3 text-center whitespace-nowrap">Знятий</th>
                         </tr>
                     </thead>
                     <tbody id="inventoryTableBody" class="divide-y divide-slate-300/35 dark:divide-slate-700/45"></tbody>
@@ -462,6 +535,27 @@
                 <button type="button" onclick="exportStatsToExcel()" class="btn-interactive mt-2 w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 text-white text-xs font-bold shadow-md shadow-emerald-600/20 cursor-pointer">
                     <span data-i18n="btnExportStats">📥 Експорт статистики в Excel</span>
                 </button>
+            </div>
+        </div>
+
+        <!-- Топ проблемних товарів (стабільні недостачі) -->
+        <div class="glass rounded-2xl overflow-hidden flex flex-col border-rose-500/25">
+            <div class="px-4 py-3 bg-rose-500/10 border-b border-theme">
+                <h2 data-i18n="stProblemTitle" class="font-extrabold text-rose-700 dark:text-rose-300 text-sm">⚠️ Топ проблемних товарів (стабільні недостачі)</h2>
+                <p data-i18n="stProblemSub" class="text-xs text-sub">Позиції, які йдуть у недостачу кілька переобліків поспіль</p>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse text-xs">
+                    <thead>
+                        <tr class="bg-thead-theme text-dim uppercase border-b border-theme">
+                            <th data-i18n="thProductName" class="py-2.5 px-4">Назва товару</th>
+                            <th data-i18n="thShortageSessions" class="py-2.5 px-4 text-center">Разів у недостачі</th>
+                            <th data-i18n="thTotalShortageUnits" class="py-2.5 px-4 text-center">Всього недостача (шт.)</th>
+                            <th data-i18n="thShortageLoss" class="py-2.5 px-4 text-right">Сума втрат</th>
+                        </tr>
+                    </thead>
+                    <tbody id="statsProblematicBody" class="divide-y divide-slate-300/35 dark:divide-slate-700/45"></tbody>
+                </table>
             </div>
         </div>
 
@@ -528,7 +622,10 @@
                         <span data-i18n="archCompleted">✅ Завершені</span> <span id="archCountCompleted" class="ml-1 opacity-75">0</span>
                     </button>
                 </div>
-                <span id="archiveTotalCountBadge" class="text-xs font-semibold text-dim">0 записів</span>
+                <div class="flex items-center gap-2">
+                    <button type="button" id="purgeExpiredTempBtn" onclick="purgeExpiredTemporarySessions()" class="hidden btn-interactive px-3 py-1.5 rounded-xl bg-rose-500/12 hover:bg-rose-500/20 border border-rose-500/25 text-rose-600 dark:text-rose-300 text-[11px] font-bold cursor-pointer" data-i18n="repPurgeExpiredBtn">🧹 Очистити прострочені тимчасові</button>
+                    <span id="archiveTotalCountBadge" class="text-xs font-semibold text-dim">0 записів</span>
+                </div>
             </div>
             <div id="archiveSessionsList" class="divide-y divide-slate-300/35 dark:divide-slate-700/45"></div>
         </div>
@@ -587,6 +684,17 @@
                     <div id="adminBackupsList" class="max-h-40 overflow-y-auto space-y-1.5 pr-1 text-xs text-sub"></div>
                 </div>
 
+                <div class="border-t border-theme pt-3 space-y-2">
+                    <div class="text-xs font-extrabold text-main" data-i18n="setSecondBackupTitle">☁️ Друга (додаткова) папка бекапів</div>
+                    <p class="text-[11px] text-dim" data-i18n="setSecondBackupDesc">Дзеркальне копіювання архівів (наприклад, Google Drive, OneDrive або флешка) для 10-річної надійності.</p>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span id="adminSecondaryBackupPath" class="flex-1 min-w-[160px] px-2.5 py-1.5 rounded-lg bg-muted-theme border border-theme font-mono text-[11px] text-sub truncate">—</span>
+                        <button type="button" onclick="pickSecondaryBackupFolder()" class="btn-interactive px-3 py-1.5 rounded-lg bg-blue-500/15 hover:bg-blue-500/25 border border-blue-500/30 text-blue-700 dark:text-blue-300 text-xs font-bold cursor-pointer" data-i18n="setChooseFolderBtn">📂 Обрати папку</button>
+                        <button type="button" onclick="openSecondaryBackupFolder()" class="btn-interactive px-2.5 py-1.5 rounded-lg bg-muted-theme border border-theme text-sub text-xs font-bold cursor-pointer" data-i18n="setOpenFolderBtn">↗ Відкрити</button>
+                        <button type="button" onclick="clearSecondaryBackupFolder()" class="btn-interactive px-2.5 py-1.5 rounded-lg bg-rose-500/10 text-rose-600 dark:text-rose-400 text-xs font-bold cursor-pointer" data-i18n="setClearFolderBtn">✕ Скинути</button>
+                    </div>
+                </div>
+
                 <div class="border-t border-theme pt-3 flex flex-wrap gap-2">
                     <button type="button" onclick="downloadBackupDatabaseFile()" class="btn-interactive px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold cursor-pointer">
                         <span data-i18n="btnExportDb">📁 Експорт бази (.json)</span>
@@ -598,8 +706,52 @@
                 </div>
             </div>
 
-            <!-- Блок 2: Тема оформлення та звукові сигнали -->
+            <!-- Блок 2: Мій бізнес, Користувачі, Тема, Звуки -->
             <div class="flex flex-col gap-5">
+                <!-- Мій бізнес / магазин -->
+                <div class="glass p-5 rounded-2xl space-y-3">
+                    <h2 data-i18n="bizCardTitle" class="text-sm font-extrabold text-main">🏪 Мій бізнес</h2>
+                    <p data-i18n="bizCardSubtitle" class="text-xs text-dim">Назва та логотип автоматично додаються у звіти, PDF, Excel та етикетки.</p>
+                    <div class="flex items-center gap-3">
+                        <div id="adminBizLogoPreview" class="w-12 h-12 rounded-xl bg-muted-theme border border-theme flex items-center justify-center text-xl overflow-hidden shrink-0">🏪</div>
+                        <input type="text" id="adminBizNameInput" data-i18n-placeholder="bizNamePh" placeholder="Назва магазину / складу" class="glass-input flex-1 px-3 py-2 rounded-xl text-xs font-bold outline-none">
+                    </div>
+                    <div id="adminBizActions" class="flex flex-wrap gap-2">
+                        <label class="btn-interactive cursor-pointer px-3 py-1.5 rounded-lg bg-muted-theme hover:bg-blue-500/10 border border-theme text-xs font-bold text-main">
+                            <span data-i18n="bizUploadLogo">📷 Логотип</span>
+                            <input type="file" accept="image/*" onchange="handleAdminBizLogo(event)" class="hidden">
+                        </label>
+                        <button type="button" onclick="clearAdminBizLogo()" class="btn-interactive px-3 py-1.5 rounded-lg bg-rose-500/10 text-rose-600 dark:text-rose-400 text-xs font-bold cursor-pointer" data-i18n="bizRemoveLogo">Видалити лого</button>
+                        <button type="button" onclick="saveAdminBusinessProfile()" class="btn-interactive px-3.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold cursor-pointer" data-i18n="setSaveUserBtn">💾 Зберегти</button>
+                    </div>
+                </div>
+
+                <!-- Користувачі та ролі -->
+                <div class="glass p-5 rounded-2xl space-y-3">
+                    <div class="flex items-start justify-between gap-2">
+                        <div>
+                            <h2 data-i18n="setUsersTitle" class="text-sm font-extrabold text-main">👥 Користувачі та доступ</h2>
+                            <p data-i18n="setUsersSubtitle" class="text-xs text-dim mt-0.5">Паролі зберігаються у вигляді SHA-256 хешу із сіллю.</p>
+                        </div>
+                        <button type="button" id="adminAddUserBtn" onclick="openUserEditorModal(null)" class="btn-interactive shrink-0 px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold cursor-pointer" data-i18n="setAddUserBtn">+ Додати користувача</button>
+                    </div>
+                    <div id="adminSecurityHint" class="hidden p-2.5 rounded-xl bg-amber-500/12 border border-amber-500/30 text-amber-700 dark:text-amber-300 text-xs font-bold" data-i18n="setAdminOnlyHint"></div>
+                    <div id="adminUsersList" class="space-y-2 max-h-52 overflow-y-auto pr-1"></div>
+                    <div class="border-t border-theme pt-3 flex items-center justify-between gap-2">
+                        <button type="button" id="adminSwitchUserBtn" onclick="openUserSwitchModal()" class="btn-interactive px-3 py-1.5 rounded-xl bg-muted-theme hover:bg-blue-500/10 border border-theme text-xs font-bold text-main cursor-pointer" data-i18n="switchUser">🔄 Змінити користувача</button>
+                        <button type="button" id="adminRegenRecoveryBtn" onclick="openRegenRecoveryModal()" class="btn-interactive px-3 py-1.5 rounded-xl bg-amber-500/12 hover:bg-amber-500/22 border border-amber-500/30 text-amber-700 dark:text-amber-300 text-xs font-bold cursor-pointer" data-i18n="recRegenBtn">🔑 Новий ключ відновлення</button>
+                    </div>
+                    <div class="border-t border-theme pt-3 flex items-start justify-between gap-3">
+                        <div>
+                            <div class="text-xs font-extrabold text-main" data-i18n="setBlindTitle">👁 Сліпий переоблік (Анти-підглядання)</div>
+                            <p class="text-[11px] text-dim mt-0.5" data-i18n="setBlindDesc">Коли ввімкнено, працівник не бачить колонки «По базі» та «Різниця».</p>
+                        </div>
+                        <label class="relative inline-flex items-center cursor-pointer shrink-0 mt-0.5">
+                            <input type="checkbox" id="settingBlindMode" onchange="toggleBlindModeSetting(this.checked)" class="w-5 h-5 accent-indigo-600 cursor-pointer">
+                        </label>
+                    </div>
+                </div>
+
                 <div class="glass p-5 rounded-2xl space-y-3">
                     <h2 data-i18n="setLangTitle" class="text-sm font-extrabold text-main">🌐 Мова інтерфейсу / Language</h2>
                     <p data-i18n="setLangSubtitle" class="text-xs text-dim">Оберіть мову програми. Зберігається локально разом з іншими налаштуваннями.</p>
@@ -822,6 +974,9 @@
             </div>
 
             <div class="w-full relative">
+                <div class="flex justify-center mb-2">
+                    <span id="blindMultiplierBadge" class="hidden px-3 py-1 rounded-full bg-amber-500/25 border border-amber-400/50 text-amber-300 text-xs font-black">×1</span>
+                </div>
                 <input type="text" id="blindScannerInput" autocomplete="off" oninput="handleBlindScannerSearchInput()" data-i18n-placeholder="blindPlaceholder" placeholder="Скануйте штрих-код або введіть назву / ціну..." class="w-full px-6 py-5 rounded-2xl bg-slate-900 border-2 border-blue-500 text-center font-mono text-xl sm:text-2xl text-white outline-none focus:ring-4 focus:ring-blue-500/30">
                 <div id="blindScannerSuggestions" class="hidden absolute left-0 right-0 top-full mt-2 bg-slate-900 border-2 border-slate-700 rounded-2xl shadow-2xl z-50 max-h-64 overflow-y-auto divide-y divide-slate-800 text-left"></div>
             </div>
@@ -3748,5 +3903,482 @@
             });
         });
     </script>
+
+    <!-- ===================================================================== -->
+    <!-- V1.2.0 МОДАЛЬНІ ВІКНА                                                 -->
+    <!-- ===================================================================== -->
+
+    <!-- 1. Майстер першого запуску (Створення Адміністратора + Мова + Користувачі + Recovery Key) -->
+    <div id="onboardingModal" class="hidden fixed inset-0 z-[70] bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-4">
+        <div class="glass-strong rounded-3xl max-w-lg w-full max-h-[92vh] overflow-y-auto p-6 sm:p-7 shadow-2xl border border-white/15 flex flex-col gap-4">
+            <!-- Перемикач мови прямо на старті -->
+            <div class="flex items-center justify-between gap-2">
+                <img src="./vendor/app-icon.png" alt="Logo" class="w-9 h-9 rounded-xl shadow-md">
+                <div class="flex items-center p-0.5 rounded-xl bg-muted-theme border border-theme">
+                    <button type="button" id="onbLangUk" onclick="setLanguage('uk')" class="flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-extrabold cursor-pointer">
+                        <svg class="w-4 h-3 rounded-[2px]" viewBox="0 0 24 16"><rect width="24" height="8" fill="#005BBB"/><rect y="8" width="24" height="8" fill="#FFD500"/></svg><span>UA</span>
+                    </button>
+                    <button type="button" id="onbLangEn" onclick="setLanguage('en')" class="flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-extrabold cursor-pointer">
+                        <svg class="w-4 h-3 rounded-[2px]" viewBox="0 0 24 16"><rect width="24" height="16" fill="#012169"/><path d="M0 0l24 16M24 0L0 16" stroke="#fff" stroke-width="3"/><path d="M0 0l24 16M24 0L0 16" stroke="#C8102E" stroke-width="1.5"/><path d="M12 0v16M0 8h24" stroke="#fff" stroke-width="5"/><path d="M12 0v16M0 8h24" stroke="#C8102E" stroke-width="3"/></svg><span>EN</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Крок 0: Мій бізнес / магазин -->
+            <div id="onbStepBusiness" class="flex flex-col gap-4">
+                <div class="text-center space-y-1">
+                    <div id="onbBizLogoPreview" class="w-16 h-16 mx-auto rounded-2xl bg-gradient-to-br from-blue-600/20 to-indigo-600/20 border border-theme flex items-center justify-center text-3xl overflow-hidden shadow-md">🏪</div>
+                    <h2 data-i18n="onbBizTitle" class="text-lg font-extrabold text-main">Крок 1: Ваш бізнес / магазин</h2>
+                    <p data-i18n="onbBizSubtitle" class="text-xs text-sub">Ця назва та логотип будуть автоматично підставлятися у звіти, PDF, Excel та етикетки.</p>
+                </div>
+                <div>
+                    <label data-i18n="bizNameLabel" class="block text-xs font-bold text-sub mb-1">Назва бізнесу / магазину *</label>
+                    <input type="text" id="onbBizName" data-i18n-placeholder="bizNamePh" placeholder="Напр. Магазин Здоров’я" onkeydown="if(event.key==='Enter')goToOnboardingAdminStep()" class="glass-input w-full px-3.5 py-2.5 rounded-xl text-sm outline-none">
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <label class="btn-interactive cursor-pointer px-3 py-1.5 rounded-xl bg-muted-theme hover:bg-blue-500/10 border border-theme text-xs font-bold text-main">
+                        <span data-i18n="bizUploadLogo">📷 Завантажити логотип</span>
+                        <input type="file" id="onbBizLogoInput" accept="image/*" onchange="handleOnboardingBizLogo(event)" class="hidden">
+                    </label>
+                    <button type="button" onclick="skipOnboardingBizLogo()" class="btn-interactive px-3 py-1.5 rounded-xl bg-muted-theme border border-theme text-xs font-semibold text-sub hover:text-main cursor-pointer" data-i18n="onbSkipPhoto">Пропустити / Без логотипу</button>
+                </div>
+                <div id="onbBizErrorText" class="hidden px-3 py-2 rounded-xl bg-rose-500/15 border border-rose-500/40 text-rose-600 dark:text-rose-300 text-xs font-extrabold"></div>
+                <button type="button" onclick="goToOnboardingAdminStep()" class="btn-interactive w-full py-3 rounded-xl bg-gradient-to-r from-blue-600 via-indigo-600 to-violet-600 text-white font-extrabold text-sm shadow-lg cursor-pointer" data-i18n="onbNextStepBtn">Далі → Створити Адміністратора</button>
+            </div>
+
+            <!-- Крок 1: Форма створення -->
+            <div id="onbStepForm" class="hidden flex flex-col gap-3.5">
+                <div class="text-center space-y-1">
+                    <div id="onbAvatarPreview" class="w-16 h-16 mx-auto rounded-full bg-gradient-to-br from-blue-600 via-indigo-600 to-violet-600 text-white flex items-center justify-center text-xl font-black shadow-lg">A</div>
+                    <h2 data-i18n="onbTitle" class="text-lg font-extrabold text-main">Ласкаво просимо до Переоблік PRO v1.2.0</h2>
+                    <p data-i18n="onbSubtitle" class="text-xs text-sub">Створіть перший обліковий запис Адміністратора (Директора).</p>
+                </div>
+
+                <div>
+                    <label data-i18n="onbNameLabel" class="block text-xs font-bold text-sub mb-1">Ім’я / ПІБ Адміністратора *</label>
+                    <input type="text" id="onbAdminName" oninput="updateOnboardingInitials()" data-i18n-placeholder="onbNamePh" placeholder="Напр. Вадим Цесак" class="glass-input w-full px-3.5 py-2.5 rounded-xl text-sm outline-none">
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2">
+                    <label class="btn-interactive cursor-pointer px-3 py-1.5 rounded-xl bg-muted-theme hover:bg-blue-500/10 border border-theme text-xs font-bold text-main">
+                        <span data-i18n="onbChoosePhoto">📷 Обрати фото</span>
+                        <input type="file" id="onbPhotoInput" accept="image/*" onchange="handleOnboardingPhoto(event)" class="hidden">
+                    </label>
+                    <button type="button" onclick="skipOnboardingPhoto()" class="btn-interactive px-3 py-1.5 rounded-xl bg-muted-theme border border-theme text-xs font-semibold text-sub hover:text-main cursor-pointer" data-i18n="onbSkipPhoto">Пропустити / Без фото</button>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <div>
+                        <label data-i18n="onbPassLabel" class="block text-xs font-bold text-sub mb-1">Пароль *</label>
+                        <input type="password" id="onbAdminPass" class="glass-input w-full px-3.5 py-2.5 rounded-xl text-sm outline-none">
+                    </div>
+                    <div>
+                        <label data-i18n="onbPassConfirmLabel" class="block text-xs font-bold text-sub mb-1">Підтвердіть пароль *</label>
+                        <input type="password" id="onbAdminPassConfirm" onkeydown="if(event.key==='Enter')submitOnboardingAdmin()" class="glass-input w-full px-3.5 py-2.5 rounded-xl text-sm outline-none">
+                    </div>
+                </div>
+
+                <!-- Чітке inline-повідомлення про помилку без розмиття -->
+                <div id="onbErrorText" class="hidden px-3 py-2 rounded-xl bg-rose-500/15 border border-rose-500/40 text-rose-600 dark:text-rose-300 text-xs font-extrabold"></div>
+
+                <!-- Чекбокс: Додати також інших користувачів -->
+                <label class="inline-flex items-center gap-2 text-xs font-bold text-main cursor-pointer select-none pt-1">
+                    <input type="checkbox" id="onbAddExtraUsersChk" onchange="toggleOnboardingExtraUsers(this.checked)" class="w-4 h-4 accent-indigo-600 cursor-pointer">
+                    <span data-i18n="onbAddExtraChk">Додати також інших користувачів (працівників)</span>
+                </label>
+
+                <div id="onbExtraUsersBox" class="hidden p-3 rounded-2xl bg-muted-theme border border-theme space-y-2.5">
+                    <div id="onbExtraUsersList" class="space-y-1.5"></div>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                        <input type="text" id="onbExtraName" data-i18n-placeholder="setUserNamePh" placeholder="ПІБ користувача" class="glass-input px-2.5 py-1.5 rounded-lg text-xs outline-none">
+                        <select id="onbExtraRole" class="glass-input px-2 py-1.5 rounded-lg text-xs font-bold outline-none">
+                            <option value="staff" data-i18n="roleStaff">Працівник</option>
+                            <option value="admin" data-i18n="roleAdmin">Адміністратор</option>
+                        </select>
+                        <input type="password" id="onbExtraPass" data-i18n-placeholder="setUserPassPh" placeholder="Пароль (мін. 4)" class="glass-input px-2.5 py-1.5 rounded-lg text-xs outline-none">
+                    </div>
+                    <button type="button" onclick="addOnboardingExtraUser()" class="btn-interactive px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold cursor-pointer" data-i18n="setAddUserBtn">+ Додати користувача</button>
+                </div>
+
+                <button type="button" onclick="submitOnboardingAdmin()" class="btn-interactive w-full py-3 rounded-xl bg-gradient-to-r from-blue-600 via-indigo-600 to-violet-600 text-white font-extrabold text-sm shadow-lg cursor-pointer" data-i18n="onbCreateBtn">🚀 Створити Адміністратора та почати</button>
+            </div>
+
+            <!-- Крок 2: Показ ключа відновлення (Recovery Key) -->
+            <div id="onbStepRecovery" class="hidden flex flex-col gap-4 text-center">
+                <div class="text-4xl">🔑</div>
+                <h2 data-i18n="recCreatedTitle" class="text-lg font-extrabold text-main">Збережіть ваш ключ відновлення</h2>
+                <p data-i18n="recCreatedSub" class="text-xs text-sub">Цей ключ дозволить скинути пароль Адміністратора офлайн без втрати даних.</p>
+                <div id="onbRecoveryKeyDisplay" class="p-4 rounded-2xl bg-indigo-500/12 border-2 border-indigo-500/40 font-mono text-lg sm:text-xl font-black tracking-wider text-indigo-700 dark:text-indigo-200 select-all">PRO-XXXX-XXXX-XXXX</div>
+                <div class="flex flex-wrap justify-center gap-2">
+                    <button type="button" onclick="copyRecoveryKey()" class="btn-interactive px-4 py-2 rounded-xl bg-muted-theme border border-theme text-xs font-bold text-main cursor-pointer" data-i18n="recCopyBtn">📋 Скопіювати</button>
+                    <button type="button" onclick="saveRecoveryKeyTxt()" class="btn-interactive px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold cursor-pointer" data-i18n="recSaveTxtBtn">💾 Зберегти (.txt)</button>
+                </div>
+                <button type="button" onclick="finishOnboarding()" class="btn-interactive w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-sm shadow-lg cursor-pointer" data-i18n="recDoneBtn">✅ Готово, почати роботу</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 2. Перемикання користувача -->
+    <div id="userSwitchModal" class="hidden fixed inset-0 z-[65] bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="glass-strong rounded-3xl max-w-md w-full p-6 shadow-2xl flex flex-col gap-4">
+            <div class="flex items-center justify-between">
+                <div>
+                    <h3 data-i18n="userSwitchTitle" class="text-base font-extrabold text-main">Перемикання користувача</h3>
+                    <p data-i18n="userSwitchSub" class="text-xs text-dim">Оберіть обліковий запис та введіть пароль.</p>
+                </div>
+                <button type="button" onclick="closeUserSwitchModal()" class="text-dim hover:text-main font-bold cursor-pointer">✕</button>
+            </div>
+            <div id="userSwitchList" class="space-y-2 max-h-56 overflow-y-auto pr-1"></div>
+            <div class="flex gap-2">
+                <input type="password" id="userSwitchPassword" onkeydown="if(event.key==='Enter')submitUserSwitch()" data-i18n-placeholder="userEnterPassPh" placeholder="Введіть пароль..." class="glass-input flex-1 px-3.5 py-2.5 rounded-xl text-sm outline-none">
+                <button type="button" onclick="submitUserSwitch()" class="btn-interactive px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs cursor-pointer" data-i18n="userLoginBtn">Увійти</button>
+            </div>
+            <div id="userSwitchErrorText" class="hidden text-xs font-extrabold text-rose-600 dark:text-rose-400"></div>
+            <div class="text-center border-t border-theme pt-2">
+                <button type="button" onclick="openRecoveryResetModal()" class="text-xs font-bold text-indigo-600 dark:text-indigo-300 hover:underline cursor-pointer" data-i18n="recForgotBtn">🔑 Забули пароль?</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 2.1 Інформація про формати імпорту (кнопка ℹ️) -->
+    <div id="importInfoModal" class="hidden fixed inset-0 z-[68] bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="glass-strong rounded-3xl max-w-lg w-full p-6 shadow-2xl flex flex-col gap-4">
+            <div class="flex items-center justify-between">
+                <h3 data-i18n="importInfoTitle" class="text-base font-extrabold text-main">ℹ️ Підтримувані формати файлів</h3>
+                <button type="button" onclick="closeImportInfoModal()" class="text-dim hover:text-main font-bold cursor-pointer">✕</button>
+            </div>
+            <div class="space-y-3 text-xs text-sub">
+                <div class="p-3 rounded-xl bg-muted-theme border border-theme">
+                    <div class="font-extrabold text-main mb-1" data-i18n="importInfoFormatsLabel">Формати:</div>
+                    <div class="font-mono font-bold text-blue-600 dark:text-blue-300">.xlsx · .xls · .csv · .tsv · .txt · .docx (Word)</div>
+                </div>
+                <div class="p-3 rounded-xl bg-muted-theme border border-theme">
+                    <div class="font-extrabold text-main mb-1.5" data-i18n="importInfoColsLabel">Приклад правильної структури таблиці:</div>
+                    <div class="flex flex-wrap gap-1.5 font-mono text-[11px]">
+                        <span class="px-2 py-0.5 rounded bg-blue-500/15 text-blue-700 dark:text-blue-300 font-bold" data-i18n="roleName">Назва товару *</span>
+                        <span class="px-2 py-0.5 rounded bg-muted-theme border border-theme" data-i18n="roleQty">Кількість</span>
+                        <span class="px-2 py-0.5 rounded bg-muted-theme border border-theme" data-i18n="rolePrice">Ціна</span>
+                        <span class="px-2 py-0.5 rounded bg-muted-theme border border-theme" data-i18n="roleBarcode">Штрих-код</span>
+                        <span class="px-2 py-0.5 rounded bg-muted-theme border border-theme" data-i18n="roleCodeId">ID / Артикул</span>
+                        <span class="px-2 py-0.5 rounded bg-muted-theme border border-theme" data-i18n="roleImage">Фото</span>
+                        <span class="px-2 py-0.5 rounded bg-muted-theme border border-theme" data-i18n="roleDesc">Опис</span>
+                    </div>
+                </div>
+                <p class="leading-relaxed" data-i18n="importInfoMapperHint">Після вибору файлу відкриється візуальний майстер співставлення колонок (Column Mapper), де ви зможете перевірити або змінити призначення кожного стовпця й зберегти шаблон під свою CRM.</p>
+            </div>
+            <div class="flex justify-end">
+                <button type="button" onclick="closeImportInfoModal()" class="btn-interactive px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold cursor-pointer" data-i18n="btnClose">Закрити</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 2.2 Відновлення пароля Адміністратора за Recovery Key -->
+    <div id="recoveryResetModal" class="hidden fixed inset-0 z-[75] bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="glass-strong rounded-3xl max-w-md w-full p-6 shadow-2xl flex flex-col gap-4">
+            <div class="flex items-center justify-between">
+                <h3 data-i18n="recResetTitle" class="text-base font-extrabold text-main">🔑 Відновлення пароля Адміністратора</h3>
+                <button type="button" onclick="closeRecoveryResetModal()" class="text-dim hover:text-main font-bold cursor-pointer">✕</button>
+            </div>
+            <p data-i18n="recResetSub" class="text-xs text-sub">Введіть ключ відновлення (PRO-XXXX-XXXX-XXXX) та новий пароль. Усі переобліки залишаться недоторканими.</p>
+            <div class="space-y-3">
+                <input type="text" id="recKeyInput" placeholder="PRO-XXXX-XXXX-XXXX" class="glass-input w-full px-3.5 py-2.5 rounded-xl font-mono text-sm uppercase outline-none">
+                <input type="password" id="recNewPass" data-i18n-placeholder="setUserNewPassPh" placeholder="Новий пароль (мін. 4 символи)" class="glass-input w-full px-3.5 py-2.5 rounded-xl text-sm outline-none">
+                <input type="password" id="recNewPassConfirm" onkeydown="if(event.key==='Enter')submitRecoveryReset()" data-i18n-placeholder="onbPassConfirmLabel" placeholder="Підтвердіть пароль" class="glass-input w-full px-3.5 py-2.5 rounded-xl text-sm outline-none">
+                <div id="recResetErrorText" class="hidden text-xs font-extrabold text-rose-600 dark:text-rose-400"></div>
+            </div>
+            <div class="flex justify-end gap-2">
+                <button type="button" onclick="closeRecoveryResetModal()" class="px-4 py-2 rounded-xl bg-muted-theme border border-theme text-xs font-bold text-sub cursor-pointer" data-i18n="btnCancel">Скасувати</button>
+                <button type="button" onclick="submitRecoveryReset()" class="btn-interactive px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold cursor-pointer" data-i18n="recResetBtn">Скинути пароль</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 3. Створення / редагування користувача -->
+    <div id="userEditorModal" class="hidden fixed inset-0 z-[65] bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="glass-strong rounded-3xl max-w-md w-full p-6 shadow-2xl flex flex-col gap-4">
+            <div class="flex items-center justify-between">
+                <h3 data-i18n="setEditProfileBtn" class="text-base font-extrabold text-main">Редагування користувача</h3>
+                <button type="button" onclick="closeUserEditorModal()" class="text-dim hover:text-main font-bold cursor-pointer">✕</button>
+            </div>
+            <div class="space-y-3">
+                <input type="text" id="ueName" data-i18n-placeholder="setUserNamePh" placeholder="ПІБ користувача" class="glass-input w-full px-3.5 py-2.5 rounded-xl text-sm outline-none">
+                <select id="ueRole" class="glass-input w-full px-3.5 py-2.5 rounded-xl text-sm font-bold outline-none">
+                    <option value="staff" data-i18n="roleStaff">Працівник</option>
+                    <option value="admin" data-i18n="roleAdmin">Адміністратор</option>
+                </select>
+                <input type="file" accept="image/*" onchange="handleUserEditorPhoto(event)" class="text-xs text-sub w-full">
+                <div id="ueCurPassWrap" class="hidden">
+                    <input type="password" id="ueCurPass" data-i18n-placeholder="setUserCurPassPh" placeholder="Поточний пароль" class="glass-input w-full px-3.5 py-2.5 rounded-xl text-sm outline-none">
+                </div>
+                <input type="password" id="ueNewPass" data-i18n-placeholder="setUserPassPh" placeholder="Пароль (мін. 4 символи)" class="glass-input w-full px-3.5 py-2.5 rounded-xl text-sm outline-none">
+            </div>
+            <div class="flex justify-end gap-2">
+                <button type="button" onclick="closeUserEditorModal()" class="px-4 py-2 rounded-xl bg-muted-theme border border-theme text-xs font-bold text-sub cursor-pointer" data-i18n="btnCancel">Скасувати</button>
+                <button type="button" onclick="saveUserFromEditor()" class="btn-interactive px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold cursor-pointer" data-i18n="setSaveUserBtn">💾 Зберегти</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 4. Попередження при скануванні знятого товару -->
+    <div id="discontinuedScanModal" class="hidden fixed inset-0 z-[70] bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="glass-strong rounded-3xl max-w-md w-full p-6 shadow-2xl border-2 border-amber-500/50 flex flex-col gap-4 text-center">
+            <div class="text-4xl">🚫</div>
+            <h3 data-i18n="discModalTitle" class="text-base font-extrabold text-main">⚠️ Товар знято з обліку</h3>
+            <div id="discontinuedModalItemName" class="text-sm font-bold text-amber-700 dark:text-amber-300 bg-amber-500/12 px-3 py-2 rounded-xl"></div>
+            <p data-i18n="discModalBody" class="text-xs text-sub">Цей товар було знято з обліку. Поновити?</p>
+            <div class="flex gap-2 pt-1">
+                <button type="button" onclick="keepDiscontinued()" class="flex-1 px-4 py-2.5 rounded-xl bg-muted-theme border border-theme text-xs font-bold text-sub cursor-pointer" data-i18n="discKeepBtn">Залишити знятим</button>
+                <button type="button" id="discontinuedRestoreBtn" onclick="confirmRestoreDiscontinued()" class="flex-1 btn-interactive px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold cursor-pointer">✅ Поновити (+1 шт.)</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 5. Множник *N (F4) -->
+    <div id="multiplierModal" class="hidden fixed inset-0 z-[65] bg-slate-950/75 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="glass-strong rounded-2xl max-w-sm w-full p-6 shadow-2xl flex flex-col gap-4">
+            <div class="flex items-center justify-between">
+                <h3 data-i18n="multModalTitle" class="text-base font-extrabold text-main">Множник сканування (*N)</h3>
+                <button type="button" onclick="closeMultiplierModal()" class="text-dim hover:text-main font-bold cursor-pointer">✕</button>
+            </div>
+            <p data-i18n="multModalSub" class="text-xs text-sub">Наступний пік штрих-коду одразу додасть вказану кількість одиниць.</p>
+            <input type="number" id="multiplierInput" min="1" max="9999" value="20" onkeydown="if(event.key==='Enter')applyMultiplierFromModal()" class="glass-input w-full px-4 py-3 rounded-xl text-center font-mono text-2xl font-black outline-none">
+            <div class="flex gap-2">
+                <button type="button" onclick="resetMultiplier()" class="flex-1 px-3 py-2.5 rounded-xl bg-muted-theme border border-theme text-xs font-bold text-sub cursor-pointer" data-i18n="multResetBtn">Скинути (×1)</button>
+                <button type="button" onclick="applyMultiplierFromModal()" class="flex-1 btn-interactive px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-white text-xs font-extrabold cursor-pointer" data-i18n="multApplyBtn">Застосувати множник</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 6. Підсумковий звіт ревізії + Захищене закриття / Read-only -->
+    <div id="finalReportModal" class="hidden fixed inset-0 z-[65] bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="glass-strong rounded-3xl max-w-4xl w-full max-h-[92vh] flex flex-col shadow-2xl overflow-hidden">
+            <div class="px-6 py-4 bg-muted-theme border-b border-theme flex items-start justify-between gap-3 shrink-0">
+                <div class="flex items-start gap-3">
+                    <div id="repBizLogoBox" class="hidden w-11 h-11 rounded-xl overflow-hidden border border-theme bg-white shrink-0"></div>
+                    <div>
+                        <div id="repBizNameLine" class="hidden text-xs font-extrabold text-indigo-700 dark:text-indigo-300"></div>
+                        <div id="repSubtitleText" class="text-[11px] font-extrabold uppercase tracking-wider text-indigo-600 dark:text-indigo-300">Підсумковий звіт</div>
+                    <h3 id="repTitleText" class="text-lg font-extrabold text-main leading-tight">—</h3>
+                    <div class="text-[11px] text-dim mt-1 flex flex-wrap gap-x-4 gap-y-0.5">
+                        <span><b data-i18n="repMetaDate">Дата:</b> <span id="repMetaDate">—</span></span>
+                        <span><b data-i18n="repMetaConducted">Проводив:</b> <span id="repMetaConducted">—</span></span>
+                        <span><b data-i18n="repMetaClosedBy">Закрив:</b> <span id="repMetaClosedBy">—</span></span>
+                        <span><b data-i18n="repMetaStorage">Зберігання:</b> <span id="repMetaStorage">—</span></span>
+                    </div>
+                    </div>
+                </div>
+                <button type="button" onclick="closeFinalReportModal()" class="w-8 h-8 rounded-xl bg-muted-theme border border-theme text-sub font-bold flex items-center justify-center cursor-pointer">✕</button>
+            </div>
+
+            <div class="p-6 overflow-y-auto space-y-5">
+                <!-- Фінансовий підсумок Власника -->
+                <div class="space-y-2">
+                    <div data-i18n="repFinTitle" class="text-xs font-extrabold uppercase tracking-wider text-dim">💰 Фінансовий підсумок «Власника»</div>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <div class="p-3.5 rounded-2xl bg-rose-500/10 border border-rose-500/25">
+                            <div data-i18n="repFinShortage" class="text-[11px] font-bold text-rose-700 dark:text-rose-300">Сума недостачі</div>
+                            <div id="repFinShortage" class="text-xl font-black text-rose-600 dark:text-rose-400 tabular-nums">0</div>
+                        </div>
+                        <div class="p-3.5 rounded-2xl bg-purple-500/10 border border-purple-500/25">
+                            <div data-i18n="repFinOverstock" class="text-[11px] font-bold text-purple-700 dark:text-purple-300">Сума пересорту</div>
+                            <div id="repFinOverstock" class="text-xl font-black text-purple-600 dark:text-purple-400 tabular-nums">0</div>
+                        </div>
+                        <div class="p-3.5 rounded-2xl bg-muted-theme border border-theme">
+                            <div data-i18n="repFinNet" class="text-[11px] font-bold text-sub">Чистий результат</div>
+                            <div id="repFinNet" class="text-xl font-black tabular-nums">0</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Індикатор чесності -->
+                <div class="p-3.5 rounded-2xl bg-muted-theme border border-theme space-y-2">
+                    <div class="flex items-center justify-between text-xs font-bold">
+                        <span data-i18n="repHonestyTitle" class="text-main">🛡️ Індикатор чесності</span>
+                        <span id="repHonestyText" class="text-sub">—</span>
+                    </div>
+                    <div class="w-full h-2.5 rounded-full bg-amber-500/35 overflow-hidden">
+                        <div id="repHonestyBarScan" class="h-full bg-gradient-to-r from-blue-600 to-emerald-500 transition-all" style="width:100%"></div>
+                    </div>
+                </div>
+
+                <!-- Картки підсумків -->
+                <div class="grid grid-cols-2 sm:grid-cols-5 gap-2.5 text-center">
+                    <div class="p-3 rounded-xl bg-muted-theme border border-theme"><div class="text-[10px] font-bold text-dim" data-i18n="statTotalLabel">Всього</div><div id="repCardTotal" class="text-lg font-black text-main">0</div></div>
+                    <div class="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/25"><div class="text-[10px] font-bold text-emerald-600 dark:text-emerald-300" data-i18n="statMatchedLabel">Зійшлося</div><div id="repCardMatched" class="text-lg font-black text-emerald-600 dark:text-emerald-400">0</div></div>
+                    <div class="p-3 rounded-xl bg-rose-500/10 border border-rose-500/25"><div class="text-[10px] font-bold text-rose-600 dark:text-rose-300" data-i18n="statShortageLabel">Недостача</div><div id="repCardShortage" class="text-lg font-black text-rose-600 dark:text-rose-400">0</div></div>
+                    <div class="p-3 rounded-xl bg-purple-500/10 border border-purple-500/25"><div class="text-[10px] font-bold text-purple-600 dark:text-purple-300" data-i18n="statOverstockLabel">Пересорт</div><div id="repCardOverstock" class="text-lg font-black text-purple-600 dark:text-purple-400">0</div></div>
+                    <div class="p-3 rounded-xl bg-slate-500/10 border border-slate-500/25"><div class="text-[10px] font-bold text-sub" data-i18n="statDiscontinuedLabel">Знято</div><div id="repCardDiscontinued" class="text-lg font-black text-sub">0</div></div>
+                </div>
+
+                <!-- Таблиця лише розбіжностей -->
+                <div>
+                    <div data-i18n="repDiscTableTitle" class="text-xs font-extrabold uppercase tracking-wider text-dim mb-2">⚠️ Проблемні позиції (лише розбіжності)</div>
+                    <div class="rounded-2xl border border-theme overflow-hidden">
+                        <table class="w-full text-left text-xs border-collapse">
+                            <thead>
+                                <tr class="bg-thead-theme text-dim border-b border-theme">
+                                    <th class="py-2 px-3" data-i18n="thProductName">Назва</th>
+                                    <th class="py-2 px-3 text-center" data-i18n="thExpected">По базі</th>
+                                    <th class="py-2 px-3 text-center" data-i18n="thFact">Факт</th>
+                                    <th class="py-2 px-3 text-center" data-i18n="thDiff">Різниця</th>
+                                    <th class="py-2 px-3 text-right" data-i18n="thEstSum">Сума</th>
+                                </tr>
+                            </thead>
+                            <tbody id="repDiscrepanciesBody" class="divide-y divide-slate-300/30 dark:divide-slate-700/40"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Журнал дій Audit Log (тільки для Адміна) -->
+                <div id="repAuditSection" class="space-y-2">
+                    <div data-i18n="repAuditTitle" class="text-xs font-extrabold uppercase tracking-wider text-dim">📋 Журнал дій (Audit Log)</div>
+                    <div id="repAuditBody" class="max-h-44 overflow-y-auto p-3 rounded-2xl bg-muted-theme border border-theme"></div>
+                </div>
+
+                <!-- Блок захищеного закриття (контрастні кольори!) -->
+                <div id="repCloseControls" class="hidden p-4 rounded-2xl bg-indigo-500/15 dark:bg-indigo-500/20 border-2 border-indigo-500/40 space-y-3">
+                    <div data-i18n="repCloseSectionTitle" class="text-xs font-extrabold text-indigo-950 dark:text-indigo-100">🔒 Підтвердження закриття переобліку</div>
+                    <!-- Кнопка для Працівника (та проміжне збереження для Адміна) -->
+                    <div id="repStaffSaveRow" class="flex flex-wrap items-center justify-between gap-2">
+                        <span id="repStaffOnlyHint" class="hidden text-xs font-semibold text-indigo-900 dark:text-indigo-200" data-i18n="repStaffSaveHint">Остаточне закриття доступне лише Адміністратору. Збережіть результат на перевірку:</span>
+                        <button type="button" onclick="saveReportAsPaused()" class="btn-interactive px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-white text-xs font-extrabold shadow-sm cursor-pointer" data-i18n="repSaveOnlyBtn">💾 Зберегти</button>
+                    </div>
+                    <!-- Остаточне закриття (ТІЛЬКИ для Адміністратора) -->
+                    <div id="repAdminLockBlock" class="space-y-3 border-t border-indigo-500/25 pt-3">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs font-bold">
+                            <label class="flex items-center gap-2 p-2.5 rounded-xl bg-white/80 dark:bg-slate-900/70 border border-indigo-300 dark:border-indigo-500/40 text-indigo-950 dark:text-indigo-100 cursor-pointer">
+                                <input type="radio" name="repStorageType" value="temporary" checked class="accent-blue-600">
+                                <span data-i18n="repStorageTemp">⏳ Тимчасовий (14 днів)</span>
+                            </label>
+                            <label class="flex items-center gap-2 p-2.5 rounded-xl bg-white/80 dark:bg-slate-900/70 border border-indigo-400 dark:border-indigo-400/60 text-indigo-950 dark:text-indigo-100 cursor-pointer">
+                                <input type="radio" name="repStorageType" value="permanent" class="accent-indigo-600">
+                                <span data-i18n="repStoragePerm">🔒 Постійний (Ревізійний, 10–15+ років)</span>
+                            </label>
+                        </div>
+                        <div class="flex flex-wrap gap-2 items-center">
+                            <input type="password" id="repCloseAdminPassword" onkeydown="if(event.key==='Enter')confirmFinalCloseSession()" data-i18n-placeholder="repAdminPassPh" placeholder="Введіть пароль Адміна..." class="glass-input flex-1 min-w-[200px] px-3.5 py-2.5 rounded-xl text-xs outline-none">
+                            <button type="button" onclick="confirmFinalCloseSession()" class="btn-interactive px-5 py-2.5 rounded-xl bg-gradient-to-r from-indigo-700 to-violet-700 text-white text-xs font-extrabold shadow-md cursor-pointer" data-i18n="repConfirmCloseBtn">🔒 Остаточно закрити переоблік</button>
+                            <button type="button" onclick="openRecoveryResetModal()" class="text-xs font-extrabold text-indigo-950 dark:text-indigo-200 underline hover:opacity-80 cursor-pointer" data-i18n="recForgotBtn">🔑 Забули пароль?</button>
+                        </div>
+                        <div id="repCloseErrorText" class="hidden text-xs font-extrabold text-rose-700 dark:text-rose-300"></div>
+                    </div>
+                </div>
+
+                <!-- Блок розблокування закритої ревізії -->
+                <div id="repUnlockControls" class="hidden p-4 rounded-2xl bg-amber-500/10 border border-amber-500/30 flex flex-wrap gap-2 items-center justify-between">
+                    <span class="text-xs font-bold text-amber-700 dark:text-amber-300" data-i18n="repUnlockPromptSub">Введіть пароль Адміністратора для розблокування.</span>
+                    <div class="flex gap-2">
+                        <input type="password" id="repUnlockAdminPassword" onkeydown="if(event.key==='Enter')unlockClosedSession()" data-i18n-placeholder="repAdminPassPh" placeholder="Пароль Адміна..." class="glass-input px-3 py-2 rounded-xl text-xs outline-none w-44">
+                        <button type="button" onclick="unlockClosedSession()" class="btn-interactive px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-white text-xs font-bold cursor-pointer" data-i18n="repUnlockConfirmBtn">Розблокувати</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="px-6 py-3.5 bg-muted-theme border-t border-theme flex flex-wrap items-center justify-between gap-2 shrink-0">
+                <div class="flex flex-wrap gap-2">
+                    <button type="button" onclick="printFinalReport()" class="btn-interactive px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold cursor-pointer" data-i18n="repPrintBtn">🖨 Друк / PDF</button>
+                    <button type="button" onclick="exportReportToExcel(false)" class="btn-interactive px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold cursor-pointer" data-i18n="repExportAllBtn">📥 Експорт в Excel</button>
+                    <button type="button" onclick="exportReportToExcel(true)" class="btn-interactive px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold cursor-pointer" data-i18n="repExportDiffBtn">⚠️ Експорт тільки розбіжностей</button>
+                </div>
+                <button type="button" onclick="closeFinalReportModal()" class="px-4 py-2 rounded-xl bg-muted-theme border border-theme text-sub text-xs font-bold cursor-pointer" data-i18n="btnClose">Закрити</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 7. Crash Recovery -->
+    <div id="crashRecoveryModal" class="hidden fixed inset-0 z-[72] bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="glass-strong rounded-3xl max-w-md w-full p-6 shadow-2xl border-2 border-blue-500/40 flex flex-col gap-4 text-center">
+            <div class="text-4xl">🛟</div>
+            <h3 data-i18n="crashTitle" class="text-base font-extrabold text-main">⚠️ Відновлення після нештатного завершення</h3>
+            <p data-i18n="crashDesc" class="text-xs text-sub">Відновити незавершений переоблік з останнього піку?</p>
+            <div class="flex gap-2">
+                <button type="button" onclick="pauseCrashRecovery()" class="flex-1 px-3 py-2.5 rounded-xl bg-muted-theme border border-theme text-xs font-bold text-sub cursor-pointer" data-i18n="crashPauseBtn">⏸ В архів на паузу</button>
+                <button type="button" onclick="acceptCrashRecovery()" class="flex-1 btn-interactive px-3 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-extrabold cursor-pointer" data-i18n="crashRestoreBtn">✅ Відновити переоблік</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 8. Генерація нового Recovery Key з Налаштувань -->
+    <div id="regenRecoveryModal" class="hidden fixed inset-0 z-[72] bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="glass-strong rounded-3xl max-w-md w-full p-6 shadow-2xl flex flex-col gap-4">
+            <div class="flex items-center justify-between">
+                <h3 data-i18n="recRegenTitle" class="text-base font-extrabold text-main">🔑 Новий ключ відновлення</h3>
+                <button type="button" onclick="closeRegenRecoveryModal()" class="text-dim hover:text-main font-bold cursor-pointer">✕</button>
+            </div>
+            <div id="regenStepAuth" class="space-y-3">
+                <p data-i18n="recRegenSub" class="text-xs text-sub">Введіть поточний пароль Адміністратора для генерації нового ключа. Попередній ключ стане недійсним.</p>
+                <input type="password" id="regenCurPass" onkeydown="if(event.key==='Enter')submitRegenRecoveryKey()" data-i18n-placeholder="setUserCurPassPh" placeholder="Поточний пароль" class="glass-input w-full px-3.5 py-2.5 rounded-xl text-sm outline-none">
+                <div id="regenErrorText" class="hidden text-xs font-extrabold text-rose-600 dark:text-rose-400"></div>
+                <div class="flex justify-end gap-2">
+                    <button type="button" onclick="closeRegenRecoveryModal()" class="px-4 py-2 rounded-xl bg-muted-theme border border-theme text-xs font-bold text-sub cursor-pointer" data-i18n="btnCancel">Скасувати</button>
+                    <button type="button" onclick="submitRegenRecoveryKey()" class="btn-interactive px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-white text-xs font-bold cursor-pointer" data-i18n="recRegenConfirmBtn">Згенерувати</button>
+                </div>
+            </div>
+            <div id="regenStepResult" class="hidden space-y-3 text-center">
+                <div id="regenKeyDisplay" class="p-3.5 rounded-2xl bg-indigo-500/12 border-2 border-indigo-500/40 font-mono text-lg font-black text-indigo-700 dark:text-indigo-200 select-all">PRO-XXXX-XXXX-XXXX</div>
+                <div class="flex justify-center gap-2">
+                    <button type="button" onclick="copyRecoveryKey()" class="btn-interactive px-3.5 py-2 rounded-xl bg-muted-theme border border-theme text-xs font-bold text-main cursor-pointer" data-i18n="recCopyBtn">📋 Скопіювати</button>
+                    <button type="button" onclick="saveRecoveryKeyTxt()" class="btn-interactive px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold cursor-pointer" data-i18n="recSaveTxtBtn">💾 Зберегти (.txt)</button>
+                </div>
+                <button type="button" onclick="closeRegenRecoveryModal()" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold cursor-pointer" data-i18n="btnClose">Закрити</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 9. Обов'язковий екран входу при кожному запуску -->
+    <div id="loginGateModal" class="hidden fixed inset-0 z-[80] bg-slate-950/92 backdrop-blur-xl flex items-center justify-center p-4">
+        <div class="glass-strong rounded-3xl max-w-md w-full p-7 shadow-2xl border border-white/15 flex flex-col gap-4">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                    <img id="loginBizLogo" src="./vendor/app-icon.png" alt="Logo" class="w-9 h-9 rounded-xl object-cover shadow-md">
+                    <div>
+                        <div id="loginBizName" class="text-sm font-extrabold text-main leading-tight">Переоблік PRO</div>
+                        <div data-i18n="loginSub" class="text-[11px] text-dim">Вхід у систему</div>
+                    </div>
+                </div>
+                <div class="flex items-center p-0.5 rounded-xl bg-muted-theme border border-theme">
+                    <button type="button" id="loginLangUk" onclick="setLanguage('uk')" class="px-2 py-1 rounded-lg text-[10px] font-extrabold cursor-pointer">UA</button>
+                    <button type="button" id="loginLangEn" onclick="setLanguage('en')" class="px-2 py-1 rounded-lg text-[10px] font-extrabold cursor-pointer">EN</button>
+                </div>
+            </div>
+
+            <!-- Вибір профілю (коли 2+ користувачів) -->
+            <div id="loginProfilePicker" class="hidden space-y-2 max-h-60 overflow-y-auto pr-1"></div>
+
+            <!-- Введення пароля обраного користувача / єдиного Адміна -->
+            <div id="loginPasswordStep" class="flex flex-col gap-3">
+                <div id="loginSelectedUserCard" class="flex items-center gap-3 p-3 rounded-2xl bg-muted-theme border border-theme"></div>
+                <input type="password" id="loginPasswordInput" onkeydown="if(event.key==='Enter')submitLoginGate()" data-i18n-placeholder="userEnterPassPh" placeholder="Введіть пароль..." class="glass-input w-full px-4 py-3 rounded-xl text-sm outline-none">
+                <div id="loginErrorText" class="hidden px-3 py-2 rounded-xl bg-rose-500/15 border border-rose-500/40 text-rose-600 dark:text-rose-300 text-xs font-extrabold"></div>
+                <button type="button" onclick="submitLoginGate()" class="btn-interactive w-full py-3 rounded-xl bg-gradient-to-r from-blue-600 via-indigo-600 to-violet-600 text-white font-extrabold text-sm shadow-lg cursor-pointer" data-i18n="userLoginBtn">Увійти</button>
+                <div class="flex items-center justify-between text-xs pt-1">
+                    <button type="button" id="loginBackToProfilesBtn" onclick="showLoginProfilePicker()" class="hidden font-bold text-sub hover:text-main cursor-pointer" data-i18n="loginBackBtn">← Інший користувач</button>
+                    <button type="button" onclick="openRecoveryResetModal()" class="font-bold text-indigo-600 dark:text-indigo-300 hover:underline cursor-pointer ml-auto" data-i18n="recForgotBtn">🔑 Забули пароль?</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 10. Вбудована детальна інструкція «від А до Я» -->
+    <div id="guideModal" class="hidden fixed inset-0 z-[74] bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="glass-strong rounded-3xl max-w-4xl w-full max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
+            <div class="px-6 py-4 bg-muted-theme border-b border-theme flex flex-wrap items-center justify-between gap-3 shrink-0">
+                <h3 id="guideModalTitle" class="text-base font-extrabold text-main">📖 Інструкція користувача (від А до Я)</h3>
+                <button type="button" onclick="closeGuideModal()" class="w-8 h-8 rounded-xl bg-muted-theme border border-theme text-sub font-bold flex items-center justify-center cursor-pointer">✕</button>
+            </div>
+            <div class="px-6 py-3 bg-muted-theme/60 border-b border-theme space-y-2.5 shrink-0">
+                <input type="text" id="guideSearchInput" oninput="renderGuideSections()" placeholder="Пошук по інструкції..." class="glass-input w-full px-3.5 py-2 rounded-xl text-xs outline-none">
+                <div id="guideTocNav" class="flex flex-wrap gap-1.5"></div>
+            </div>
+            <div id="guideContentBody" class="p-6 overflow-y-auto space-y-4 text-xs sm:text-sm text-sub leading-relaxed"></div>
+            <div class="px-6 py-3 bg-muted-theme border-t border-theme flex justify-end shrink-0">
+                <button type="button" onclick="closeGuideModal()" class="btn-interactive px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold cursor-pointer" data-i18n="btnClose">Закрити</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="./guide_content.js"></script>
+    <script src="./v12_features.js"></script>
+    <script src="./v12_final_polish.js"></script>
 </body>
 </html>
