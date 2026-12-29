@@ -110,6 +110,10 @@ window.PEREOBLIK_GUIDE = {
                 title: '7. Статистика, бекапи та друк етикеток',
                 body: `
                     <ul>
+                        <li><b>Каталог товарів і міні-облік продажів (Продано):</b> у вкладці <i>Каталог</i> створюйте папки/категорії, додавайте товари з фото та штрих-кодами, експортуйте/імпортуйте Excel/CSV. Кнопка <b>«Продано −1»</b> (або <code>+N</code>) списує залишок, веде історію продажів та показує банер <b>«Продано сьогодні»</b> із кнопкою скасування <code>↩</code>.</li>
+                        <li><b>3 режими запуску з Каталогу:</b> <i>Весь каталог</i>, <i>Вибрані папки / позиції</i> та <i>Вічне сканування</i> (із кнопкою <b>«Зупинити / Вийти»</b>).</li>
+                        <li><b>Окремі кольори при скануванні:</b> <b style="color:#0891b2">блакитний — Новий товар</b>, <b style="color:#d97706">бурштиновий — Поновлений зі знятих</b>.</li>
+                        <li><b>Редагування архіву Адміністратором:</b> відкривайте будь-яку закриту ревізію (тепер у <i>Статистика → Архів і Пауза</i>), підтверджуйте пароль Адміна, змінюйте кількість або видаляйте позиції з коментарями — усе фіксується в незмінній <b>Історії змін</b>.</li>
                         <li><b>⚠️ Топ проблемних товарів:</b> у вкладці <i>Статистика</i> відображаються товари, які стабільно йдуть у недостачу кілька переобліків поспіль.</li>
                         <li><b>🖨 Друк етикеток (Code 128B):</b> відкрийте <i>Повну картку</i> товару → <b>«Друк етикетки»</b>. Працює 100% офлайн для термопринтерів (58×40, 50×30 мм) та звичайного принтера А4 (із назвою вашого магазину).</li>
                         <li><b>Локальна база даних:</b> зберігається у <code>%APPDATA%\\PereoblikPro\\pereoblik_db.json</code> із атомарним записом (<code>.tmp</code> → <code>rename</code>) та відновленням після нештатного вимкнення (Crash Recovery).</li>
@@ -228,6 +232,10 @@ window.PEREOBLIK_GUIDE = {
                 title: '7. Analytics, Backups & Labels',
                 body: `
                     <ul>
+                        <li><b>Product Catalog & mini-POS (Sold):</b> organize products in folders with photos and barcodes, export/import Excel/CSV. Click <b>“Sold −1”</b> (or <code>+N</code>) to deduct stock, track sales history, and view the <b>“Sold today”</b> summary with quick undo <code>↩</code>.</li>
+                        <li><b>3 Catalog launch modes:</b> <i>Entire catalog</i>, <i>Selected folders / items</i>, and <i>Eternal Scanning</i> (with active <b>“Stop / Exit”</b> button).</li>
+                        <li><b>New scan colors:</b> <b style="color:#0891b2">cyan — New product</b>, <b style="color:#d97706">amber — Restored from discontinued</b>.</li>
+                        <li><b>Admin archive editing:</b> open any closed revision (now under <i>Analytics → Archive & Pause</i>), verify Admin password, edit/delete items with comments — permanently recorded in immutable <b>Edit History</b>.</li>
                         <li><b>⚠️ Top Problematic Products:</b> highlights items repeatedly showing shortages across multiple stocktakes.</li>
                         <li><b>🖨 Label Printing (Code 128B):</b> available offline from any product’s Full Card (58×40, 50×30 mm thermal or A4, with your store name).</li>
                         <li><b>Local Database & Crash Recovery:</b> stored at <code>%APPDATA%\\PereoblikPro\\pereoblik_db.json</code> with atomic <code>.tmp</code> writes.</li>

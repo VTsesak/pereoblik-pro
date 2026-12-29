@@ -1,7 +1,7 @@
-# Переоблік PRO / Pereoblik PRO — v1.2.0
+# Переоблік PRO / Pereoblik PRO — v1.3.5
 
 ![Platform](https://img.shields.io/badge/Platform-Windows%2010%2F11%20x64-0078D6?style=flat-square&logo=windows)
-![Version](https://img.shields.io/badge/Version-1.2.0-4F46E5?style=flat-square)
+![Version](https://img.shields.io/badge/Version-1.3.5-4F46E5?style=flat-square)
 ![Offline](https://img.shields.io/badge/Mode-100%25%20Offline-10B981?style=flat-square)
 ![Updates](https://img.shields.io/badge/Auto--Update-GitHub%20Releases-181717?style=flat-square&logo=github)
 
@@ -12,6 +12,23 @@
 ## 🇺🇦 Українська версія
 
 **Переоблік PRO v1.2.0** — повноцінний локальний бізнес-застосунок для швидкої офлайн-інвентаризації на складі, у магазині чи аптеці.
+
+### Що нового у v1.3.5
+- **🗂️ Власний «Каталог товарів» (плитковий редизайн + міні-POS):**
+  - 4 верхні картки статистики (`Усього товарів`, `В наявності`, `Закінчуються`, `Продано сьогодні`);
+  - горизонтальні чіпи папок/категорій, перемикач вигляду **`Плитки` | `Список`**, фото, ціна, штрих-код і статус залишку;
+  - кнопка **`−1 Продано`** (списує залишок, записує в `salesHistory`, має кнопку **`↩ Скасувати`**), швидкий прихід **`+`** та **експорт/імпорт Excel/CSV**;
+  - окрема підвкладка **`Статистика продажів`** (`По днях` / `По місяцях` + експорт в Excel).
+- **🚀 3 режими запуску переобліку з Каталогу:** `Весь каталог`, `Вибрані папки / позиції` та **`Вічне сканування`** (із кнопкою **`Зупинити / Вийти`** та автододаванням нових товарів у Каталог і переоблік).
+- **🔎 Єдиний розумний рядок «Сканер + Пошук» (Omnibox):** шрифт `Inter`, кнопка `F2` зліва, `*N` (`F4`), `+ Товар`, живі підказки та чиста смуга **останніх 5 піків + `Ctrl+Z`** без перекриття.
+- **🎨 Унікальні inline SVG-іконки (Apple / Linear стиль):** повна заміна системних емодзі, виправлена глобальна контрастність світлої/темної теми (`darkMode: 'class'`).
+- **🟠 Фікс відновлених товарів (`wasRestored: true`):** без перекреслення, бурштиново-помаранчевий акцент, бейдж **`Відновлено`** та облік як активного товару у звітах/Excel.
+- **🔵 Окремий колір `Новий товар`** (`cyan`) у таблиці й звітах.
+- **✏️ Редагування закритих переобліків Адміністратором** (по паролю) із необов’язковими коментарями (`closingComment`) та **незмінною історією змін (`editHistory`)**.
+- **♾️ Бекапи «Назавжди»:** усі автоматичні бекапи завжди зберігаються назавжди; бейджі `Автоматичний`/`Вручну` та `Назавжди`/`До ДД.ММ.РРРР`.
+- **🧹 Розвантажена навігація:** 4 вкладки (`Переоблік`, `Каталог`, `Статистика` з вбудованим `Архів і Пауза`, `Налаштування` з чіткими картками, статусом локальної бази й `Довідником`).
+- **🔄 Безпечна зміна користувача в `Налаштуваннях`:** авто-збереження, скидання прав, обов’язковий вхід і повне оновлення інтерфейсу.
+- **🛡️ Міграція БД `schemaVersion: 8`** — 100% збереження даних при будь-яких оновленнях.
 
 ### Що нового у v1.2.0
 - **🏪 Профіль бізнесу при першому запуску:** назва магазину/складу та логотип автоматично додаються у підсумкові звіти, **Друк / PDF**, експорт **Excel** та друковані етикетки штрих-кодів.
@@ -61,6 +78,18 @@
 
 **Pereoblik PRO v1.2.0** is a full-featured local Windows desktop application for fast, secure, 100% offline warehouse and retail stocktaking.
 
+### What's New in v1.3.5
+- **🗂️ Built-in Product Catalog (Tile Grid Redesign + Mini-POS):** 4 top stat cards, folder chips, **Tiles | List** toggle, **−1 Sold** button with `salesHistory` & Undo, restock `+`, Excel/CSV export/import, and **Sales Analytics** (`By day` / `By month`).
+- **🚀 3 Catalog Stocktake Modes:** `Entire catalog`, `Selected folders / items`, and **`Eternal Scanning`** (with **Stop / Exit** button).
+- **🔎 Unified Smart Omnibox (Scanner + Search):** Inter font, `F2` button, `*N` (`F4`), `+ Item`, live dropdown, and clean **Last 5 scans + `Ctrl+Z`** strip.
+- **🎨 Bespoke Duotone SVG Icons:** replaces all system emojis offline + fixed global `darkMode: 'class'` contrast.
+- **🟠 Restored Item Fix (`wasRestored`) & 🔵 New Item Color (`isNewItem`)** in table, reports, and Excel.
+- **✏️ Admin Editing of Closed Stocktakes** with closing comments and immutable **`editHistory`**.
+- **♾️ Forever Backups:** automatic backups are always retained permanently with clear type/retention badges.
+- **🧹 Cleaner Navigation:** 4 main tabs (`Archive & Pause` moved inside `Analytics`; `Guide` & `Offline PC DB` status moved inside `Settings` with high-contrast cards).
+- **🔄 Safe User Switching in Settings:** auto-saves, resets privileges, prompts sign-in, and reloads all views.
+- **🛡️ Safe DB Migration (`schemaVersion: 8`).**
+
 ### What's New in v1.2.0
 - **🏪 Business Profile Onboarding:** store name and optional logo automatically appear in final reports, **Print / PDF**, **Excel** exports, and printed barcode labels.
 - **👥 Users, Roles & Mandatory Sign-in:**
@@ -86,7 +115,7 @@
   - automatic **pre-update backup** (`pre_update_v{OLD}_to_v{NEW}.json`) + optional **secondary backup folder** (Google Drive, OneDrive, USB drive).
 
 ### Installation & Updates
-1. Download **`Pereoblik-PRO-Setup-1.2.0.exe`** from [GitHub Releases](https://github.com/VTsesak/pereoblik-pro/releases/latest).
+1. Download **`Pereoblik-PRO-Setup-1.3.5.exe`** from [GitHub Releases](https://github.com/VTsesak/pereoblik-pro/releases/latest).
 2. Run the NSIS installer (choose installation directory; creates Desktop & Start Menu shortcuts).
 3. Future updates are delivered automatically via `electron-updater` and GitHub Releases (`latest.yml` + `.blockmap`).
 

@@ -107,7 +107,7 @@ function atomicWriteJson(targetPath, data) {
     }
 }
 
-const CURRENT_SCHEMA_VERSION = 4;
+const CURRENT_SCHEMA_VERSION = 8;
 
 function sanitizeVersion(v) {
     return String(v || 'legacy').replace(/[^a-zA-Z0-9._-]/g, '_');
@@ -164,7 +164,12 @@ function migrateDatabase(db, currentAppVersion = '1.2.0') {
         crmTemplates: [],
         users: [],
         activeUserId: null,
-        business: { name: '', logoDataUrl: '' }
+        business: { name: '', logoDataUrl: '' },
+        catalogFolders: [],
+        catalogItems: [],
+        lastCatalogFolderId: null,
+        salesLog: [],
+        salesHistory: []
     };
     Object.entries(settingDefaults).forEach(([k, defVal]) => {
         if (s[k] === undefined || s[k] === null) {
@@ -174,6 +179,24 @@ function migrateDatabase(db, currentAppVersion = '1.2.0') {
     });
     if (!s.businessProfile) {
         s.businessProfile = s.business;
+    }
+    if (!Array.isArray(s.catalogFolders)) { s.catalogFolders = []; changed = true; }
+    if (!Array.isArray(s.catalogItems)) { s.catalogItems = []; changed = true; }
+    if (!Array.isArray(s.salesLog)) { s.salesLog = []; changed = true; }
+    if (!Array.isArray(s.salesHistory) || (s.salesHistory.length === 0 && s.salesLog.length > 0)) {
+        // Міграція попередніх продажів із salesLog без втрат
+        s.salesHistory = s.salesLog.map(sl => ({
+            id: sl.id || ('sh_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5)),
+            itemId: sl.catalogId || '',
+            itemName: sl.name || '',
+            barcode: sl.barcode || '',
+            qty: Number(sl.qty || 1),
+            price: Number(sl.price || 0),
+            totalSum: Number(sl.total || (Number(sl.qty || 1) * Number(sl.price || 0))),
+            timestamp: sl.ts || new Date().toISOString(),
+            userName: sl.userName || 'User'
+        }));
+        changed = true;
     }
 
     // Активний переоблік
@@ -188,6 +211,8 @@ function migrateDatabase(db, currentAppVersion = '1.2.0') {
             safeDb.pereoblik_pro_active_v2.items.forEach(item => {
                 if (item && item.isDiscontinued === undefined) { item.isDiscontinued = false; changed = true; }
                 if (item && item.reservedQty === undefined) { item.reservedQty = 0; changed = true; }
+                if (item && item.isNewItem === undefined) { item.isNewItem = false; changed = true; }
+                if (item && item.wasRestoredFromDiscontinued === undefined) { item.wasRestoredFromDiscontinued = false; changed = true; }
             });
         }
     }
@@ -201,6 +226,8 @@ function migrateDatabase(db, currentAppVersion = '1.2.0') {
             if (!sess || typeof sess !== 'object') return;
             if (!Array.isArray(sess.auditLog)) { sess.auditLog = []; changed = true; }
             if (!Array.isArray(sess.recentScans)) { sess.recentScans = []; changed = true; }
+            if (!Array.isArray(sess.editHistory)) { sess.editHistory = []; changed = true; }
+            if (typeof sess.closingComment !== 'string') { sess.closingComment = ''; changed = true; }
             if (!sess.storageType) { sess.storageType = 'temporary'; changed = true; }
             if (Array.isArray(sess.items)) {
                 sess.items.forEach(item => {
@@ -260,61 +287,115 @@ function loadDatabaseFromDisk() {
     return { ok: true, data: null, source: 'empty', path: dbPath, hadCrashLock };
 }
 
+function getBackupsMetaPath() {
+    return path.join(getPaths().backupsDir, 'backups_meta.json');
+}
+
+function readBackupsMeta() {
+    try {
+        const p = getBackupsMetaPath();
+        if (fs.existsSync(p)) return JSON.parse(fs.readFileSync(p, 'utf8')) || {};
+    } catch (_) {}
+    return {};
+}
+
+function writeBackupsMeta(meta) {
+    try {
+        ensureDir(getPaths().backupsDir);
+        fs.writeFileSync(getBackupsMetaPath(), JSON.stringify(meta, null, 2), 'utf8');
+    } catch (_) {}
+}
+
 function listBackups() {
     const { backupsDir } = getPaths();
     if (!fs.existsSync(backupsDir)) return [];
+    const meta = readBackupsMeta();
     return fs.readdirSync(backupsDir)
-        .filter(f => f.startsWith('pereoblik_backup_') && f.endsWith('.json'))
+        .filter(f => f.startsWith('pereoblik_backup_') || f.startsWith('pre_update_'))
+        .filter(f => f.endsWith('.json'))
         .map(file => {
             const fullPath = path.join(backupsDir, file);
             const stat = fs.statSync(fullPath);
+            const m = meta[file] || {};
+            const inferredAuto = file.startsWith('pre_update_') || file.includes('_close') || !file.match(/_\d{2}-\d{2}-\d{2}/);
+            const isAuto = m.isAuto !== undefined ? Boolean(m.isAuto) : inferredAuto;
+            const retention = isAuto ? 'forever' : (m.retention || 'forever');
+            const expiresAt = (!isAuto && retention !== 'forever' && Number(retention) > 0)
+                ? (m.expiresAt || new Date(stat.mtime.getTime() + Number(retention) * 86400000).toISOString())
+                : null;
             return {
                 fileName: file,
                 sizeBytes: stat.size,
-                modifiedAt: stat.mtime.toISOString()
+                modifiedAt: stat.mtime.toISOString(),
+                isAuto,
+                source: isAuto ? 'auto' : 'manual',
+                retention,
+                expiresAt
             };
         })
         .sort((a, b) => b.modifiedAt.localeCompare(a.modifiedAt));
 }
 
-function createAutoBackup(force = false, maxBackups = 14, tag = '', secondaryDir = '') {
+function createAutoBackup(force = false, maxBackups = 'forever', tag = '', secondaryDir = '') {
     const { dbPath, backupsDir } = getPaths();
     if (!fs.existsSync(dbPath)) {
         return { ok: false, reason: 'no_db' };
     }
 
     ensureDir(backupsDir);
+    const isManual = Boolean(force && tag !== 'close' && tag !== 'pre_update');
     const today = new Date().toISOString().slice(0, 10); // YYYY-MM-DD
     const timePart = force ? `_${new Date().toTimeString().slice(0, 8).replace(/:/g, '-')}` : '';
     const safeTag = tag ? `_${String(tag).replace(/[^a-zA-Z0-9_-]/g, '')}` : '';
-    const backupFile = path.join(backupsDir, `pereoblik_backup_${today}${timePart}${safeTag}.json`);
+    const fileName = `pereoblik_backup_${today}${timePart}${safeTag}.json`;
+    const backupFile = path.join(backupsDir, fileName);
+
+    const meta = readBackupsMeta();
+    const isForever = !isManual || maxBackups === 'forever' || maxBackups === 0 || maxBackups === '0';
+    const retentionVal = isForever ? 'forever' : Number(maxBackups);
 
     if (!fs.existsSync(backupFile) || force) {
         fs.copyFileSync(dbPath, backupFile);
+        meta[fileName] = {
+            isAuto: !isManual,
+            source: isManual ? 'manual' : 'auto',
+            retention: retentionVal,
+            createdAt: new Date().toISOString(),
+            expiresAt: isForever ? null : new Date(Date.now() + retentionVal * 86400000).toISOString()
+        };
+        writeBackupsMeta(meta);
     }
 
-    // Залишаємо останні maxBackups щоденних бекапів (ревізійні _close та pre_update_ бекапи НІКОЛИ не чіпаємо!)
-    const keepCount = Math.max(1, Math.min(365, Number(maxBackups) || 14));
-    const regularBackups = fs.readdirSync(backupsDir)
-        .filter(f => f.startsWith('pereoblik_backup_') && f.endsWith('.json') && !f.includes('_close') && !f.startsWith('pre_update_'))
-        .sort()
-        .reverse();
-
-    const toDelete = regularBackups.slice(keepCount);
-    toDelete.forEach(file => {
-        try { fs.unlinkSync(path.join(backupsDir, file)); } catch (_) {}
+    // Автоматичні бекапи та бекапи «Назавжди» НІКОЛИ не видаляються автоматично!
+    // Прибираємо лише прострочені ручні бекапи з обмеженим терміном (7/14/30/60 днів).
+    const now = Date.now();
+    let metaDirty = false;
+    Object.keys(meta).forEach(f => {
+        const entry = meta[f];
+        if (!entry || entry.isAuto || entry.retention === 'forever' || !entry.expiresAt) return;
+        if (new Date(entry.expiresAt).getTime() < now) {
+            try {
+                const target = path.join(backupsDir, f);
+                if (fs.existsSync(target)) fs.unlinkSync(target);
+            } catch (_) {}
+            delete meta[f];
+            metaDirty = true;
+        }
     });
+    if (metaDirty) writeBackupsMeta(meta);
 
     const mirrorResult = secondaryDir
-        ? mirrorBackupToSecondary(backupFile, secondaryDir, Math.max(keepCount, 60))
+        ? mirrorBackupToSecondary(backupFile, secondaryDir, 9999)
         : { ok: false, reason: 'not_configured' };
 
     return {
         ok: true,
         backupFile,
-        fileName: path.basename(backupFile),
+        fileName,
         totalBackups: listBackups().length,
         date: today,
+        isAuto: !isManual,
+        retention: retentionVal,
         secondaryMirrored: Boolean(mirrorResult.ok)
     };
 }

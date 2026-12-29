@@ -28,7 +28,9 @@
             repSaveOnlyBtn: '💾 Зберегти',
             repStaffSaveHint: 'Остаточне закриття доступне лише Адміністратору. Збережіть результат на перевірку:',
             repSavedForReview: 'Переоблік «{title}» збережено на перевірку!',
-            repCloseSectionTitle: '🔒 Підтвердження закриття переобліку'
+            repCloseSectionTitle: '🔒 Підтвердження закриття переобліку',
+            signedInRefreshToast: 'Ви увійшли як {name} ({role}). Усі дані оновлено.',
+            switchingSavedToast: 'Усі дані збережено. Оберіть користувача для входу.'
         },
         en: {
             guideBtnTitle: 'User guide (A to Z)',
@@ -48,7 +50,9 @@
             repSaveOnlyBtn: '💾 Save',
             repStaffSaveHint: 'Permanent locking is restricted to Administrators. Save your progress for review:',
             repSavedForReview: 'Stocktake “{title}” saved for review!',
-            repCloseSectionTitle: '🔒 Confirm closing stocktake'
+            repCloseSectionTitle: '🔒 Confirm closing stocktake',
+            signedInRefreshToast: 'Signed in as {name} ({role}). All data refreshed.',
+            switchingSavedToast: 'All data saved. Select a user to sign in.'
         }
     };
 
@@ -263,6 +267,44 @@
         }
     }
 
+    function renderSettingsCurrentUserBadge() {
+        const el = document.getElementById('settingsCurrentUserBadge');
+        if (!el) return;
+        const u = getActiveUserSafe();
+        if (!u) { el.innerHTML = ''; return; }
+        const initials = String(u.name || '?').trim().split(/\s+/).map(p => p[0] || '').slice(0, 2).join('').toUpperCase();
+        const avatar = u.avatarDataUrl
+            ? `<img src="${escapeHtml(u.avatarDataUrl)}" class="w-6 h-6 rounded-full object-cover shrink-0">`
+            : `<span class="w-6 h-6 rounded-full ${u.role === 'admin' ? 'bg-indigo-600' : 'bg-emerald-600'} text-white font-black text-[10px] flex items-center justify-center shrink-0">${escapeHtml(initials)}</span>`;
+        const roleTxt = u.role === 'admin' ? t('roleAdmin') : t('roleStaff');
+        el.innerHTML = `${avatar}<span class="text-[11px] font-extrabold text-main truncate max-w-[120px]">${escapeHtml(u.name)}</span><span class="px-1.5 py-0.5 rounded text-[9px] font-bold ${u.role === 'admin' ? 'bg-indigo-500/15 text-indigo-700 dark:text-indigo-300' : 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'}">${escapeHtml(roleTxt)}</span>`;
+    }
+
+    window.initiateSafeUserSwitch = async function () {
+        // 1) Атомарно зберігаємо всі поточні процеси та налаштування в pereoblik_db.json
+        if (currentSessionMeta?.mode === 'eternal' && inventoryItems.length > 0 && typeof saveCurrentInventorySnapshot === 'function') {
+            saveCurrentInventorySnapshot();
+        } else if (typeof saveState === 'function') {
+            await saveState(true);
+        }
+
+        // 2) Закриваємо всі відкриті модальні вікна та оверлеї попереднього користувача
+        ['blindScannerOverlay', 'columnMapperModal', 'productFullCardModal', 'printLabelModal',
+         'finalReportModal', 'addItemModal', 'confirmClearModal', 'catalogItemModal',
+         'catalogStartModeModal', 'catalogSelectModal', 'eternalNewItemModal', 'eternalExitModal',
+         'salesHistoryModal', 'guideModal', 'importInfoModal', 'userSwitchModal', 'userEditorModal',
+         'archiveEditUnlockModal', 'archiveItemEditModal', 'archiveItemDeleteModal'].forEach(id => {
+            document.getElementById(id)?.classList.add('hidden');
+        });
+
+        // 3) Скидаємо привілеї попереднього користувача до успішного нового входу
+        appSettings.activeUserId = null;
+        loginSelectedUserId = null;
+
+        showToast(t('switchingSavedToast'), 'info');
+        openLoginGateIfNeeded();
+    };
+
     window.submitLoginGate = async function () {
         const u = getUsersSafe().find(x => x.id === loginSelectedUserId && x.active !== false);
         if (!u) return;
@@ -280,12 +322,27 @@
             return;
         }
         if (err) err.classList.add('hidden');
+
+        // Перечитуємо актуальну базу з диска після входу нового користувача
+        if (typeof loadState === 'function') await loadState();
         appSettings.activeUserId = u.id;
         await saveState(true);
+
         document.getElementById('loginGateModal')?.classList.add('hidden');
+        applyTheme();
+        applyLanguage();
         applyBusinessBrandingToHeader();
+        renderSettingsCurrentUserBadge();
+        switchAppModule('inventory');
         renderAll();
+        if (typeof renderCatalogWorkspace === 'function') renderCatalogWorkspace();
+        if (typeof renderStatsWorkspace === 'function') renderStatsWorkspace();
+        if (typeof renderArchiveWorkspace === 'function') renderArchiveWorkspace();
+        if (typeof renderSettingsWorkspace === 'function') renderSettingsWorkspace();
+
+        const roleTxt = u.role === 'admin' ? t('roleAdmin') : t('roleStaff');
         playBeep('complete');
+        showToast(t('signedInRefreshToast', { name: u.name, role: roleTxt }), 'success');
     };
 
     // ---------------------------------------------------------------------
@@ -458,6 +515,7 @@
     const _origRenderSettings2 = window.renderSettingsWorkspace;
     window.renderSettingsWorkspace = async function () {
         renderBusinessSettingsCard();
+        renderSettingsCurrentUserBadge();
         if (typeof _origRenderSettings2 === 'function') await _origRenderSettings2();
     };
 
