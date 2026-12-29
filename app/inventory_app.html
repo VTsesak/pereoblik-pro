@@ -1999,7 +1999,7 @@
                 clearTimeout(desktopSaveTimer);
                 desktopSaveTimer = setTimeout(() => {
                     window.desktopAPI.saveDatabase(payload).catch(() => {});
-                }, 120);
+                }, 600);
             },
             get(key, defaultValue) {
                 if (isDesktopApp && desktopDbCache[key] !== undefined) {
@@ -4748,5 +4748,6 @@
     <script src="./v133_pos_polish.js"></script>
     <script src="./v134_backups_sales.js"></script>
     <script src="./v135_redesign.js"></script>
+    <script src="./v137_perf.js"></script>
 </body>
 </html>

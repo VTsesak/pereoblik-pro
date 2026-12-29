@@ -1,7 +1,9 @@
 const { app, BrowserWindow, ipcMain, Menu, screen, shell, dialog, nativeTheme } = require('electron');
 const path = require('path');
 const fs = require('fs');
+const os = require('os');
 const crypto = require('crypto');
+const { pathToFileURL } = require('url');
 
 let autoUpdater = null;
 try {
@@ -30,11 +32,12 @@ function getPaths() {
     const userData = app.getPath('userData');
     const dbPath = path.join(userData, 'pereoblik_db.json');
     const backupsDir = path.join(userData, 'backups');
+    const imagesDir = path.join(userData, 'images');
     const systemDir = path.join(userData, 'system');
     const recoveryKeyPath = path.join(systemDir, 'recovery_key.txt');
     const windowStatePath = path.join(userData, 'window_state.json');
     const crashLockPath = path.join(userData, 'session_active.lock');
-    return { userData, dbPath, backupsDir, systemDir, recoveryKeyPath, windowStatePath, crashLockPath };
+    return { userData, dbPath, backupsDir, imagesDir, systemDir, recoveryKeyPath, windowStatePath, crashLockPath };
 }
 
 function hashPasswordNode(password, existingSalt = null) {
@@ -107,7 +110,105 @@ function atomicWriteJson(targetPath, data) {
     }
 }
 
-const CURRENT_SCHEMA_VERSION = 8;
+let dbWriteChain = Promise.resolve();
+
+async function atomicWriteJsonAsync(targetPath, data) {
+    const dir = path.dirname(targetPath);
+    await fs.promises.mkdir(dir, { recursive: true });
+    const tmpPath = `${targetPath}.tmp`;
+    const serialized = typeof data === 'string' ? data : JSON.stringify(data, null, 2);
+
+    dbWriteChain = dbWriteChain.then(async () => {
+        await fs.promises.writeFile(tmpPath, serialized, 'utf8');
+        try {
+            await fs.promises.rename(tmpPath, targetPath);
+        } catch (err) {
+            await fs.promises.copyFile(tmpPath, targetPath);
+            try { await fs.promises.unlink(tmpPath); } catch (_) {}
+        }
+    });
+    return dbWriteChain;
+}
+
+let cachedSystemPerfInfo = null;
+
+async function detectSystemPerformance() {
+    if (cachedSystemPerfInfo) return cachedSystemPerfInfo;
+
+    const cpus = os.cpus() || [];
+    const cpuCores = cpus.length || 1;
+    const cpuModel = String(cpus[0]?.model || 'Unknown CPU').trim();
+    const ramGb = Math.round((os.totalmem() / (1024 ** 3)) * 10) / 10;
+
+    let gpuName = '';
+    let hasDiscreteGpu = false;
+    try {
+        const gpuInfo = await app.getGPUInfo('basic');
+        const devices = Array.isArray(gpuInfo?.gpuDevice) ? gpuInfo.gpuDevice : [];
+        const active = devices.find(d => d.active) || devices[0];
+        if (active) {
+            gpuName = String(active.description || active.deviceString || '').trim();
+        }
+        if (!gpuName && Array.isArray(gpuInfo?.auxAttributes) === false && gpuInfo?.auxAttributes?.glRenderer) {
+            gpuName = String(gpuInfo.auxAttributes.glRenderer).trim();
+        }
+        const gpuStr = devices.map(d => `${d.description || ''} ${d.vendorId || ''}`).join(' ').toLowerCase();
+        if (/nvidia|geforce|rtx|gtx|quadro|radeon\s+rx|rx\s*\d{3,4}|arc\s+a\d/i.test(gpuStr)) {
+            hasDiscreteGpu = true;
+        }
+    } catch (_) {}
+
+    const weakCpuRe = /celeron|pentium|atom|n4020|n4000|n3350|n4500|n5000|n5100|n100|j4005|j4105|j4125|athlon\s*silver/i;
+    const weakGpuRe = /uhd\s*graphics\s*600|uhd\s*graphics\s*605|uhd\s*graphics\s*610|intel\(r\)\s*hd\s*graphics(?!\s*(5|6)\d00)|microsoft basic/i;
+
+    const reasons = [];
+    if (cpuCores <= 2) reasons.push(`CPU ${cpuCores} cores`);
+    else if (cpuCores <= 4 && !hasDiscreteGpu) reasons.push(`CPU ${cpuCores} cores (integrated GPU)`);
+    if (weakCpuRe.test(cpuModel)) reasons.push(`weak CPU (${cpuModel})`);
+    if (ramGb <= 4.1) reasons.push(`RAM ${ramGb} GB`);
+    if (gpuName && weakGpuRe.test(gpuName)) reasons.push(`weak GPU (${gpuName})`);
+
+    const isWeak = reasons.length > 0;
+    cachedSystemPerfInfo = {
+        isWeak,
+        recommendedMode: isWeak ? 'performance' : 'full',
+        cpuModel,
+        cpuCores,
+        ramGb,
+        gpuName: gpuName || (hasDiscreteGpu ? 'Discrete GPU' : 'Integrated GPU'),
+        hasDiscreteGpu,
+        reasons
+    };
+    return cachedSystemPerfInfo;
+}
+
+function saveDataUrlToImagesDir(dataUrl, prefix = 'img') {
+    const raw = String(dataUrl || '');
+    const m = raw.match(/^data:image\/(png|jpeg|jpg|webp|gif);base64,(.+)$/i);
+    if (!m) return { ok: false, reason: 'invalid_data_url' };
+
+    const extRaw = m[1].toLowerCase();
+    const ext = extRaw === 'jpeg' ? 'jpg' : extRaw;
+    const safePrefix = String(prefix || 'img').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 20) || 'img';
+    const hash = crypto.createHash('sha1').update(m[2]).digest('hex').slice(0, 12);
+    const fileName = `${safePrefix}_${hash}.${ext}`;
+
+    const { imagesDir } = getPaths();
+    ensureDir(imagesDir);
+    const targetPath = path.join(imagesDir, fileName);
+    if (!fs.existsSync(targetPath)) {
+        const buffer = Buffer.from(m[2], 'base64');
+        fs.writeFileSync(targetPath, buffer);
+    }
+    return {
+        ok: true,
+        fileName,
+        filePath: targetPath,
+        fileUrl: pathToFileURL(targetPath).toString()
+    };
+}
+
+const CURRENT_SCHEMA_VERSION = 9;
 
 function sanitizeVersion(v) {
     return String(v || 'legacy').replace(/[^a-zA-Z0-9._-]/g, '_');
@@ -169,7 +270,8 @@ function migrateDatabase(db, currentAppVersion = '1.2.0') {
         catalogItems: [],
         lastCatalogFolderId: null,
         salesLog: [],
-        salesHistory: []
+        salesHistory: [],
+        perfMode: 'auto'
     };
     Object.entries(settingDefaults).forEach(([k, defVal]) => {
         if (s[k] === undefined || s[k] === null) {
@@ -571,9 +673,9 @@ ipcMain.handle('db:save', async (_event, data) => {
         const enriched = (data && typeof data === 'object')
             ? { ...data, schemaVersion: CURRENT_SCHEMA_VERSION, lastAppVersion: app.getVersion() }
             : data;
-        atomicWriteJson(dbPath, enriched);
+        await atomicWriteJsonAsync(dbPath, enriched);
         const settings = enriched?.pereoblik_pro_settings_v2 || {};
-        const keepDays = settings.backupKeepDays || 14;
+        const keepDays = settings.backupKeepDays !== undefined ? settings.backupKeepDays : 'forever';
         const secondaryDir = settings.secondaryBackupDir || '';
         createAutoBackup(false, keepDays, '', secondaryDir);
         return { ok: true, path: dbPath, savedAt: new Date().toISOString() };
@@ -581,6 +683,22 @@ ipcMain.handle('db:save', async (_event, data) => {
         console.error('Помилка збереження БД:', err);
         return { ok: false, error: err.message };
     }
+});
+
+ipcMain.handle('perf:getSystemInfo', async () => detectSystemPerformance());
+
+ipcMain.handle('images:saveDataUrl', async (_event, dataUrl, prefix = 'img') => {
+    try {
+        return saveDataUrlToImagesDir(dataUrl, prefix);
+    } catch (err) {
+        return { ok: false, error: err.message };
+    }
+});
+
+ipcMain.handle('images:getDir', async () => {
+    const { imagesDir } = getPaths();
+    ensureDir(imagesDir);
+    return imagesDir;
 });
 
 ipcMain.handle('db:backup', async (_event, force = false, maxBackups = 14, tag = '', secondaryDir = '') => {
@@ -845,6 +963,7 @@ app.whenReady().then(() => {
     const paths = getPaths();
     ensureDir(paths.userData);
     ensureDir(paths.backupsDir);
+    ensureDir(paths.imagesDir);
     createAutoBackup(false);
     setupAutoUpdater();
     createWindow();
