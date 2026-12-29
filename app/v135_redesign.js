@@ -174,6 +174,18 @@
         window.renderCatalogWorkspace();
     };
 
+    window.confirmDeleteCatalogItem = function (itemId) {
+        if (!isAdminSafe()) { showToast(t('catAdminOnly'), 'error'); return; }
+        const it = getCatalogArr().find(x => x.id === itemId);
+        if (!it) return;
+        if (!confirm(t('catDeleteConfirmMsg', { name: it.name }))) return;
+        appSettings.catalogItems = getCatalogArr().filter(x => x.id !== itemId);
+        saveState(true);
+        playBeep('overstock');
+        showToast(t('catDeletedToast'), 'info');
+        window.renderCatalogWorkspace();
+    };
+
     window.restockCatalogItem = function (itemId) {
         const it = getCatalogArr().find(x => x.id === itemId);
         if (!it) return;
@@ -328,7 +340,7 @@
                                 <td class="py-2 px-3 text-right whitespace-nowrap">
                                     <button type="button" ${qty <= 0 ? 'disabled' : ''} onclick="sellCatalogItem('${escapeHtml(it.id)}', 1)" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 text-white font-bold text-[11px] cursor-pointer mr-1">${escapeHtml(t('catBtnSellOne'))}</button>
                                     <button type="button" onclick="restockCatalogItem('${escapeHtml(it.id)}')" class="px-2 py-1 rounded-lg bg-blue-500/15 hover:bg-blue-500/25 text-blue-700 dark:text-blue-300 font-bold text-[11px] cursor-pointer mr-1" title="${escapeHtml(t('catBtnAddStockTitle'))}">+</button>
-                                    ${admin ? `<button type="button" onclick="openCatalogItemModal('${escapeHtml(it.id)}')" class="px-2 py-1 rounded-lg bg-muted-theme border border-theme text-sub font-bold text-[11px] cursor-pointer">${ic('edit', 'w-3 h-3')}</button>` : ''}
+                                    ${admin ? `<button type="button" onclick="openCatalogItemModal('${escapeHtml(it.id)}')" class="px-2 py-1 rounded-lg bg-muted-theme border border-theme text-sub font-bold text-[11px] cursor-pointer mr-1">${ic('edit', 'w-3 h-3')}</button><button type="button" onclick="confirmDeleteCatalogItem('${escapeHtml(it.id)}')" class="px-2 py-1 rounded-lg bg-rose-500/12 hover:bg-rose-500/25 text-rose-600 dark:text-rose-400 font-bold text-[11px] cursor-pointer" title="${escapeHtml(t('catDeleteItem'))}">${ic('trash', 'w-3 h-3')}</button>` : ''}
                                 </td>
                             </tr>`;
                         }).join('')}
@@ -363,7 +375,7 @@
                         <div class="flex items-center gap-1.5 pt-2 border-t border-theme/60">
                             <button type="button" ${qty <= 0 ? 'disabled' : ''} onclick="sellCatalogItem('${escapeHtml(it.id)}', 1)" class="btn-interactive flex-1 py-2 px-2.5 rounded-xl ${qty <= 0 ? 'bg-slate-200 dark:bg-slate-700 text-dim cursor-not-allowed' : 'bg-emerald-600 hover:bg-emerald-500 text-white cursor-pointer shadow-xs'} text-xs font-extrabold">${escapeHtml(t('catBtnSellOne'))}</button>
                             <button type="button" onclick="restockCatalogItem('${escapeHtml(it.id)}')" class="btn-interactive w-9 h-9 rounded-xl bg-blue-500/15 hover:bg-blue-500/25 border border-blue-500/30 text-blue-700 dark:text-blue-300 font-black text-base flex items-center justify-center cursor-pointer" title="${escapeHtml(t('catBtnAddStockTitle'))}">+</button>
-                            ${admin ? `<button type="button" onclick="openCatalogItemModal('${escapeHtml(it.id)}')" class="btn-interactive w-9 h-9 rounded-xl bg-muted-theme hover:bg-indigo-500/15 border border-theme text-sub flex items-center justify-center cursor-pointer" title="${escapeHtml(t('catEditItem'))}">${ic('edit', 'w-4 h-4')}</button>` : ''}
+                            ${admin ? `<button type="button" onclick="openCatalogItemModal('${escapeHtml(it.id)}')" class="btn-interactive w-9 h-9 rounded-xl bg-muted-theme hover:bg-indigo-500/15 border border-theme text-sub flex items-center justify-center cursor-pointer" title="${escapeHtml(t('catEditItem'))}">${ic('edit', 'w-4 h-4')}</button><button type="button" onclick="confirmDeleteCatalogItem('${escapeHtml(it.id)}')" class="btn-interactive w-9 h-9 rounded-xl bg-rose-500/12 hover:bg-rose-500/25 border border-rose-500/30 text-rose-600 dark:text-rose-400 flex items-center justify-center cursor-pointer" title="${escapeHtml(t('catDeleteItem'))}">${ic('trash', 'w-4 h-4')}</button>` : ''}
                         </div>
                     </div>
                 </article>`;

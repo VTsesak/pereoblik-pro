@@ -1908,19 +1908,54 @@
         playBeep('complete');
     };
 
+    let userEditorResetPhoto = false;
+
+    window.resetUserEditorPhoto = function () {
+        userFormAvatarData = '';
+        userEditorResetPhoto = true;
+    };
+
     window.openUserEditorModal = function (userId = null) {
         if (!isAdmin()) { showToast(t('setAdminOnlyHint'), 'error'); return; }
         editingUserId = userId;
         userFormAvatarData = '';
+        userEditorResetPhoto = false;
         const u = userId ? getUsers().find(x => x.id === userId) : null;
         document.getElementById('ueName').value = u ? u.name : '';
         document.getElementById('ueRole').value = u ? u.role : 'staff';
-        document.getElementById('ueRole').disabled = Boolean(u && u.id === getUsers()[0]?.id);
-        document.getElementById('ueCurPassWrap').classList.toggle('hidden', !u);
-        document.getElementById('ueCurPass').value = '';
-        document.getElementById('ueNewPass').value = '';
-        document.getElementById('ueNewPass').placeholder = u ? t('setUserNewPassPh') : t('setUserPassPh');
+        document.getElementById('ueRole').disabled = false;
+        document.getElementById('ueCurPassWrap')?.classList.add('hidden');
+        if (document.getElementById('ueCurPass')) document.getElementById('ueCurPass').value = '';
+        if (document.getElementById('ueNewPass')) {
+            document.getElementById('ueNewPass').value = '';
+            document.getElementById('ueNewPass').placeholder = u ? t('setUserNewPassPh') : t('setUserPassPh');
+        }
+        if (document.getElementById('ueNewPassConfirm')) document.getElementById('ueNewPassConfirm').value = '';
+        const errEl = document.getElementById('ueErrorText');
+        if (errEl) { errEl.textContent = ''; errEl.classList.add('hidden'); }
         document.getElementById('userEditorModal')?.classList.remove('hidden');
+    };
+
+    window.deleteUserAccount = async function (userId) {
+        if (!isAdmin()) { showToast(t('setAdminOnlyHint'), 'error'); return; }
+        const users = getUsers();
+        const target = users.find(u => u.id === userId);
+        if (!target) return;
+        const activeAdmins = users.filter(u => u.role === 'admin' && u.active !== false);
+        if (target.role === 'admin' && activeAdmins.length <= 1) {
+            playBeep('error');
+            showToast(t('usrLastAdminWarn'), 'error');
+            return;
+        }
+        if (!confirm(t('usrDeleteConfirmMsg', { name: target.name }))) return;
+        appSettings.users = users.filter(u => u.id !== userId);
+        if (appSettings.activeUserId === userId) {
+            appSettings.activeUserId = appSettings.users[0]?.id || null;
+        }
+        await saveState(true);
+        if (typeof renderSettingsWorkspace === 'function') renderSettingsWorkspace();
+        playBeep('overstock');
+        showToast(t('usrDeletedToast'), 'info');
     };
 
     window.closeUserEditorModal = function () {
@@ -1937,26 +1972,36 @@
         if (!isAdmin()) return;
         const name = (document.getElementById('ueName')?.value || '').trim();
         const role = document.getElementById('ueRole')?.value || 'staff';
-        const curPass = document.getElementById('ueCurPass')?.value || '';
         const newPass = document.getElementById('ueNewPass')?.value || '';
-        if (!name) { showToast(t('onbErrName'), 'warning'); return; }
+        const newPass2 = document.getElementById('ueNewPassConfirm')?.value || '';
+        const errEl = document.getElementById('ueErrorText');
+        const showErr = (m) => { if (errEl) { errEl.textContent = m; errEl.classList.remove('hidden'); } };
+
+        if (!name) { showErr(t('onbErrName')); return; }
 
         if (editingUserId) {
             const u = getUsers().find(x => x.id === editingUserId);
             if (!u) return;
+            // Захист від пониження останнього єдиного Адміністратора
+            const activeAdmins = getUsers().filter(x => x.role === 'admin' && x.active !== false);
+            if (u.role === 'admin' && role !== 'admin' && activeAdmins.length <= 1) {
+                showErr(t('usrLastAdminWarn'));
+                return;
+            }
             if (newPass) {
-                if (newPass.length < 4) { showToast(t('onbErrPassLen'), 'warning'); return; }
-                const curOk = await verifyPassword(curPass, u.passwordSalt, u.passwordHash);
-                if (!curOk) { showToast(t('userWrongPass'), 'error'); return; }
+                if (newPass.length < 4) { showErr(t('onbErrPassLen')); return; }
+                if (newPass2 && newPass !== newPass2) { showErr(t('onbErrPassMatch')); return; }
                 const hashed = await hashPassword(newPass);
                 u.passwordHash = hashed.hash;
                 u.passwordSalt = hashed.salt;
             }
             u.name = name;
             u.role = role;
-            if (userFormAvatarData) u.avatarDataUrl = userFormAvatarData;
+            if (userEditorResetPhoto) u.avatarDataUrl = '';
+            else if (userFormAvatarData) u.avatarDataUrl = userFormAvatarData;
         } else {
-            if (newPass.length < 4) { showToast(t('onbErrPassLen'), 'warning'); return; }
+            if (newPass.length < 4) { showErr(t('onbErrPassLen')); return; }
+            if (newPass2 && newPass !== newPass2) { showErr(t('onbErrPassMatch')); return; }
             const hashed = await hashPassword(newPass);
             appSettings.users.push({
                 id: 'usr_' + Date.now(),
@@ -1973,6 +2018,7 @@
         updateHeaderUserPill();
         renderSettingsWorkspace();
         playBeep('complete');
+        showToast(t('usrUpdatedToast'), 'success');
     };
 
     window.toggleUserActive = async function (userId) {
@@ -2042,8 +2088,8 @@
                 </div>
                 ${admin ? `
                 <div class="flex items-center gap-1.5 shrink-0">
-                    <button type="button" onclick="openUserEditorModal('${u.id}')" class="px-2.5 py-1 rounded-lg bg-blue-500/15 hover:bg-blue-500/25 text-blue-700 dark:text-blue-300 text-[11px] font-bold cursor-pointer">✏️</button>
-                    ${u.id !== appSettings.activeUserId ? `<button type="button" onclick="toggleUserActive('${u.id}')" class="px-2.5 py-1 rounded-lg bg-muted-theme border border-theme text-[11px] font-bold text-sub cursor-pointer">${u.active === false ? t('setEnableUser') : t('setDisableUser')}</button>` : ''}
+                    <button type="button" onclick="openUserEditorModal('${u.id}')" class="px-2.5 py-1 rounded-lg bg-blue-500/15 hover:bg-blue-500/25 text-blue-700 dark:text-blue-300 text-[11px] font-bold cursor-pointer" title="${escapeHtml(t('setEditProfileBtn'))}">✏️</button>
+                    <button type="button" onclick="deleteUserAccount('${u.id}')" class="px-2.5 py-1 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 text-rose-600 dark:text-rose-300 text-[11px] font-bold cursor-pointer" title="${escapeHtml(t('usrDeleteBtn'))}">🗑️</button>
                 </div>` : ''}
             </div>`).join('');
     }

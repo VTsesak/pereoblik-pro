@@ -30,7 +30,15 @@
             repSavedForReview: 'Переоблік «{title}» збережено на перевірку!',
             repCloseSectionTitle: '🔒 Підтвердження закриття переобліку',
             signedInRefreshToast: 'Ви увійшли як {name} ({role}). Усі дані оновлено.',
-            switchingSavedToast: 'Усі дані збережено. Оберіть користувача для входу.'
+            switchingSavedToast: 'Усі дані збережено. Оберіть користувача для входу.',
+            repSavedAndClearedToast: 'Переоблік збережено в архів. Екран очищено для нової роботи.',
+            catDeleteConfirmMsg: 'Видалити товар «{name}» з каталогу?',
+            usrResetPhotoBtn: 'Скинути фото',
+            usrDeleteBtn: 'Видалити',
+            usrDeleteConfirmMsg: 'Видалити користувача «{name}»?',
+            usrLastAdminWarn: 'Неможливо видалити або понизити останнього єдиного Адміністратора!',
+            usrDeletedToast: 'Користувача видалено.',
+            usrUpdatedToast: 'Профіль користувача оновлено!'
         },
         en: {
             guideBtnTitle: 'User guide (A to Z)',
@@ -52,7 +60,15 @@
             repSavedForReview: 'Stocktake “{title}” saved for review!',
             repCloseSectionTitle: '🔒 Confirm closing stocktake',
             signedInRefreshToast: 'Signed in as {name} ({role}). All data refreshed.',
-            switchingSavedToast: 'All data saved. Select a user to sign in.'
+            switchingSavedToast: 'All data saved. Select a user to sign in.',
+            repSavedAndClearedToast: 'Stocktake saved to archive. Screen cleared for new work.',
+            catDeleteConfirmMsg: 'Delete product “{name}” from catalog?',
+            usrResetPhotoBtn: 'Reset photo',
+            usrDeleteBtn: 'Delete',
+            usrDeleteConfirmMsg: 'Delete user “{name}”?',
+            usrLastAdminWarn: 'Cannot delete or demote the last remaining Administrator!',
+            usrDeletedToast: 'User deleted.',
+            usrUpdatedToast: 'User profile updated!'
         }
     };
 
@@ -349,10 +365,39 @@
     // 3. РОЛЬОВІ КНОПКИ ЗАВЕРШЕННЯ ПЕРЕОБЛІКУ (Зберегти vs Закрити)
     // ---------------------------------------------------------------------
     window.saveReportAsPaused = async function () {
-        const title = currentSessionMeta.title || t('defaultSessionTitle', { date: new Date().toLocaleString() });
-        window.closeFinalReportModal();
-        saveCurrentInventorySnapshot();
-        showToast(t('repSavedForReview', { title }), 'success');
+        if (inventoryItems.length > 0) {
+            const sessionId = currentSessionMeta.id || ('sess_' + Date.now());
+            const title = currentSessionMeta.title || t('defaultSessionTitle', { date: new Date().toLocaleString() });
+            const snap = {
+                id: sessionId,
+                title,
+                status: 'paused',
+                updatedAt: new Date().toISOString(),
+                totalPositions: inventoryItems.length,
+                matchedPositions: inventoryItems.filter(i => !i.isDiscontinued && ((Number(i.scannedQty || 0) + Number(i.reservedQty || 0)) === Number(i.expectedQty || 0))).length,
+                totalExpectedUnits: inventoryItems.filter(i => !i.isDiscontinued).reduce((s, i) => s + Number(i.expectedQty || 0), 0),
+                totalPickedUnits: inventoryItems.filter(i => !i.isDiscontinued).reduce((s, i) => s + Number(i.scannedQty || 0) + Number(i.reservedQty || 0), 0),
+                auditLog: Array.isArray(currentSessionMeta.auditLog) ? JSON.parse(JSON.stringify(currentSessionMeta.auditLog)) : [],
+                recentScans: Array.isArray(currentSessionMeta.recentScans) ? JSON.parse(JSON.stringify(currentSessionMeta.recentScans)) : [],
+                items: JSON.parse(JSON.stringify(inventoryItems))
+            };
+            const idx = savedSessions.findIndex(s => s.id === sessionId);
+            if (idx !== -1) savedSessions[idx] = snap; else savedSessions.unshift(snap);
+        }
+
+        // Обов'язково повністю очищаємо активний список і вимикаємо режим Вічне сканування
+        inventoryItems = [];
+        currentSessionMeta = { id: null, title: '', createdAt: null, mode: null, auditLog: [], recentScans: [] };
+        lastScannedId = null;
+        if (typeof window.closeFinalReportModal === 'function') window.closeFinalReportModal();
+        await saveState(true);
+        document.getElementById('eternalModeBadge')?.classList.add('hidden');
+        document.getElementById('stopEternalBtn')?.classList.add('hidden');
+        renderAll();
+        if (typeof updateArchiveBadges === 'function') updateArchiveBadges();
+        switchAppModule('inventory');
+        playBeep('complete');
+        showToast(t('repSavedAndClearedToast'), 'success');
     };
 
     const _origCompleteAndArchive = window.completeAndArchiveInventory;
@@ -361,8 +406,10 @@
         const admin = isAdminSafe();
         const lockBlock = document.getElementById('repAdminLockBlock');
         const staffHint = document.getElementById('repStaffOnlyHint');
+        const saveBtn = document.getElementById('repFooterSaveBtn');
         if (lockBlock) lockBlock.classList.toggle('hidden', !admin);
         if (staffHint) staffHint.classList.toggle('hidden', admin);
+        if (saveBtn) saveBtn.classList.remove('hidden');
 
         // Показ логотипа та назви бізнесу у підсумковому звіті
         injectBizBrandingIntoReportModal();
@@ -371,6 +418,7 @@
     const _origOpenArchiveReport = window.openArchiveReport;
     window.openArchiveReport = function (sessionId) {
         if (typeof _origOpenArchiveReport === 'function') _origOpenArchiveReport(sessionId);
+        document.getElementById('repFooterSaveBtn')?.classList.add('hidden');
         injectBizBrandingIntoReportModal();
     };
 
